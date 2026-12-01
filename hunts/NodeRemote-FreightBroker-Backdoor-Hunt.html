@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NodeRemote Freight-Broker Backdoor: CrowdStrike CQL Threat-Hunt Queries | HuntPack</title>
+<meta name="description" content="Ready-to-run CrowdStrike LogScale (CQL) hunt queries for the NodeRemote Node.js backdoor targeting freight and logistics firms: MITRE ATT&amp;CK mapping, IOCs, detection and hardening.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://slapopotamus.github.io/HuntPack/hunts/NodeRemote-FreightBroker-Backdoor-Hunt.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="NodeRemote Freight-Broker Backdoor: CrowdStrike CQL Threat-Hunt Queries | HuntPack">
+<meta property="og:description" content="Ready-to-run CrowdStrike LogScale (CQL) hunt queries for the NodeRemote Node.js backdoor targeting freight and logistics firms: MITRE ATT&amp;CK mapping, IOCs, detection and hardening.">
+<meta property="og:url" content="https://slapopotamus.github.io/HuntPack/hunts/NodeRemote-FreightBroker-Backdoor-Hunt.html">
+<meta name="twitter:card" content="summary">
+<style>
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface2: #21262d;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text-muted: #8b949e;
+  --accent: #39c5cf;
+  --accent-dim: rgba(57,197,207,0.13);
+  --red: #f85149; --yellow: #d29922; --green: #7ee787; --purple: #d2a8ff; --blue: #58a6ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6; }
+
+/* Fixed LEFT sidebar TOC */
+#sidebar { position: fixed; top: 0; left: 0; width: 210px; height: 100vh; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; z-index: 100; transition: transform 0.2s ease; }
+.sidebar-logo { padding: 14px 14px 12px; border-bottom: 1px solid var(--border); }
+.sidebar-logo .brand { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); font-weight: 700; }
+.sidebar-logo .pack-name { font-size: 12px; color: var(--text); font-weight: 600; margin-top: 3px; line-height: 1.3; }
+.sidebar-logo .version { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+#sidebar nav { padding: 8px 0; }
+#sidebar nav a { display: block; padding: 4px 14px 4px 16px; color: var(--text-muted); text-decoration: none; font-size: 11.5px; border-left: 2px solid transparent; transition: all 0.12s; }
+#sidebar nav a:hover, #sidebar nav a.active { color: var(--accent); background: var(--accent-dim); border-left-color: var(--accent); }
+#sidebar nav .nav-section { padding: 10px 14px 3px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: #444d56; font-weight: 700; }
+
+/* Show/hide toggle */
+#toc-toggle { position: fixed; top: 10px; left: 172px; z-index: 200; background: var(--surface2); color: var(--accent); border: 1px solid var(--accent); border-radius: 5px; padding: 4px 9px; font-size: 13px; line-height: 1; cursor: pointer; transition: left 0.2s ease; font-family: inherit; }
+#toc-toggle:hover { background: var(--accent-dim); }
+#main { margin-left: 210px; padding: 24px 28px 80px; max-width: 1060px; transition: margin-left 0.2s ease; }
+body.toc-collapsed #sidebar { transform: translateX(-100%); }
+body.toc-collapsed #main { margin-left: 0; }
+body.toc-collapsed #toc-toggle { left: 10px; }
+@media (max-width: 768px) { #sidebar { transform: translateX(-100%); } #main { margin-left: 0; } #toc-toggle { left: 10px; } body.toc-shown #sidebar { transform: translateX(0); } }
+
+/* Header */
+.hp-header { background: linear-gradient(140deg, #0a2326 0%, var(--surface) 60%); border: 1px solid var(--accent); border-radius: 8px; padding: 22px 24px; margin-bottom: 24px; }
+.hp-header h1 { font-size: 20px; color: var(--accent); font-weight: 700; letter-spacing: -0.01em; }
+.hp-header .subtitle { font-size: 12px; color: var(--text-muted); margin-top: 3px; margin-bottom: 14px; }
+.meta-grid { display: flex; flex-wrap: wrap; gap: 18px; }
+.meta-item .mk { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.meta-item .mv { font-size: 12px; color: var(--text); font-weight: 600; }
+
+/* Sections */
+.section { margin-bottom: 28px; scroll-margin-top: 16px; }
+.section-hdr { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px 6px 0 0; }
+.section-hdr h2 { font-size: 13px; font-weight: 600; color: var(--text); }
+.snum { font-size: 10px; color: var(--accent); font-weight: 700; background: var(--accent-dim); padding: 1px 6px; border-radius: 3px; }
+.section-body { background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 6px 6px; padding: 16px; }
+
+/* Tables + badges */
+/* display:block + overflow-x makes a wide table scroll INSIDE its own box.
+   Without it a wide table pushes the whole document into horizontal scroll:
+   measured on a live pack, an 891px table in an 810px viewport gave the page a
+   1146px scroll width. With it the page stays at 810 and the table's full 891px
+   is still reachable by scrolling the table itself, so no column is lost. */
+table { width: 100%; border-collapse: collapse; font-size: 12px; display: block; overflow-x: auto; max-width: 100%; }
+th { background: var(--surface2); color: var(--text-muted); text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.06em; padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+.badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.b-high { background: rgba(248,81,73,0.18); color: #f85149; }
+.b-med { background: rgba(210,153,34,0.18); color: #d29922; }
+.b-low { background: rgba(126,231,135,0.18); color: #7ee787; }
+.b-crit { background: rgba(248,81,73,0.28); color: #ff7b72; border: 1px solid #f85149; }
+.b-info { background: rgba(88,166,255,0.15); color: #58a6ff; }
+.b-purple { background: rgba(210,168,255,0.15); color: #d2a8ff; }
+
+/* Query cards + cloud selector (CQL section) */
+.cloud-sel { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 12px; background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; font-size: 11px; margin-bottom: 14px; }
+.cloud-sel label { color: var(--text-muted); }
+.cloud-hint { color: var(--text-muted); flex: 1 1 240px; min-width: 0; }
+.cloud-sel select { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer; font-family: inherit; }
+.query-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 14px; overflow: hidden; }
+.qc-header { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--accent-dim); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
+.qc-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.qc-badges { display: flex; gap: 5px; flex-wrap: wrap; }
+.qc-actions { display: flex; gap: 6px; }
+.qc-actions button { padding: 3px 9px; border-radius: 4px; font-size: 10.5px; font-weight: 600; cursor: pointer; border: 1px solid; transition: all 0.12s; font-family: inherit; }
+.btn-copy { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+.btn-copy.copied { background: rgba(126,231,135,0.18); color: #7ee787; border-color: #7ee787; }
+.btn-falcon { background: rgba(88,166,255,0.1); color: #58a6ff; border-color: rgba(88,166,255,0.5); }
+.btn-falcon:hover { background: rgba(88,166,255,0.22); }
+.qc-body { padding: 12px; }
+pre.cql { background: #010409; border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; font-family: 'Cascadia Code','Fira Code','Consolas',monospace; font-size: 11px; line-height: 1.55; overflow-x: auto; color: #e6edf3; }
+.cm { color: #8b949e; font-style: italic; }
+pre.code { background: #010409; border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; font-family: 'Cascadia Code','Consolas',monospace; font-size: 11px; line-height: 1.5; overflow-x: auto; color: #e6edf3; margin: 6px 0; white-space: pre; }
+
+/* IOC quick-copy grid, hardening tiers, callouts, changelog */
+.ioc-grab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 10px 0 18px; }
+.ioc-grab { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+.ioc-grab .igh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.tier-blk { border: 1px solid var(--border); border-radius: 6px; padding: 11px 13px; margin-bottom: 10px; background: var(--surface2); }
+.tier-imm { border-left: 3px solid #f85149; } .tier-near { border-left: 3px solid #d29922; } .tier-strat { border-left: 3px solid #58a6ff; }
+.tier-lbl { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 5px; }
+.tier-imm .tier-lbl { color: #f85149; } .tier-near .tier-lbl { color: #d29922; } .tier-strat .tier-lbl { color: #58a6ff; }
+.callout { display: block; padding: 9px 12px; border-radius: 5px; margin: 8px 0; font-size: 12px; line-height: 1.5; }
+.callout-warn { background: rgba(210,153,34,0.1); border: 1px solid rgba(210,153,34,0.35); color: #d29922; }
+.callout-info { background: rgba(88,166,255,0.09); border: 1px solid rgba(88,166,255,0.3); color: #58a6ff; }
+.callout-danger { background: rgba(248,81,73,0.09); border: 1px solid rgba(248,81,73,0.3); color: #f85149; }
+.chg-entry { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.chg-ver { color: var(--accent); min-width: 40px; font-weight: 700; } .chg-date { color: var(--text-muted); min-width: 88px; }
+p { margin-bottom: 7px; font-size: 13px; } ul, ol { padding-left: 18px; margin: 6px 0; } li { font-size: 12.5px; margin-bottom: 3px; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+h3 { font-size: 12.5px; font-weight: 700; margin: 13px 0 7px; color: var(--text); } h4 { font-size: 12px; font-weight: 600; margin: 9px 0 5px; color: var(--text-muted); }
+code { background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; font-family: 'Cascadia Code','Consolas',monospace; font-size: 11px; color: var(--accent); }
+
+.ticket { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 14px; }
+.igt { font-size: 12px; font-weight: 600; color: var(--text); }
+.igc { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+#sidebar{scrollbar-width:none}#sidebar::-webkit-scrollbar{display:none}
+
+</style>
+</head>
+<body>
+<button id="toc-toggle" type="button" onclick="toggleToc()" title="Show / hide table of contents" aria-label="Show or hide table of contents" aria-controls="sidebar">&#9776;</button>
+
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand"><a href="https://slapopotamus.github.io/HuntPack/" style="color:inherit;text-decoration:none" title="HuntPack library, home">HUNTPACK</a></div>
+    <div class="pack-name">NodeRemote Freight-Broker Backdoor</div>
+    <div class="version">v0.1 &middot; 2026-12-01</div>
+  </div>
+  <nav>
+<div class="nav-section">Overview</div>
+    <a href="#s1">1 &middot; Executive Summary</a>
+    <a href="#s2">2 &middot; Source Review</a>
+    <a href="#s3">3 &middot; Hunt Brief &amp; Chain</a>
+    <a href="#s4">4 &middot; IOC Table</a>
+    <a href="#s5">5 &middot; Affected Surface</a>
+    <a href="#s6">6 &middot; ATT&amp;CK Mapping</a>
+<div class="nav-section">Detection</div>
+    <a href="#s7">7 &middot; Native Hunts</a>
+    <a href="#s8">8 &middot; CQL Queries</a>
+    <a href="#s9">9 &middot; Custom IOA Recs</a>
+    <a href="#s10">10 &middot; IOC Appendix</a>
+    <a href="#s11">11 &middot; Validation Gates</a>
+<div class="nav-section">Response</div>
+    <a href="#s12">12 &middot; Hardening</a>
+    <a href="#s13">13 &middot; Playbooks</a>
+    <a href="#s14">14 &middot; Containment</a>
+<div class="nav-section">Meta</div>
+    <a href="#s15">15 &middot; Coverage Map</a>
+    <a href="#s16">16 &middot; Hunt Ticket</a>
+    <a href="#s17">17 &middot; Changelog</a>
+    <a href="#s18">18 &middot; References</a>
+  </nav>
+</nav>
+
+<div id="main">
+<div class="hp-header">
+  <h1>NodeRemote: Node.js Backdoor Delivered Through Freight-Broker Lures</h1>
+  <div class="subtitle">A persistent Windows backdoor aimed at US trucking, dispatch and freight-brokerage staff, with C2 relays discovered from a blockchain contract, a DoH TXT record and a gist. Defensive hunt and harden pack, no exploit code.</div>
+  <div class="meta-grid">
+    <div class="meta-item"><div class="mk">Threat</div><div class="mv">NodeRemote</div></div>
+    <div class="meta-item"><div class="mk">Severity</div><div class="mv"><span class="badge b-high">HIGH</span></div></div>
+    <div class="meta-item"><div class="mk">Type</div><div class="mv">Backdoor &middot; Node.js &middot; C2 discovery</div></div>
+    <div class="meta-item"><div class="mk">Initial access</div><div class="mv">ClickFix paste, VBS, MSI lures</div></div>
+    <div class="meta-item"><div class="mk">Version</div><div class="mv">v0.1 (Draft) &middot; 2026-12-01</div></div>
+    <div class="meta-item"><div class="mk">Author</div><div class="mv">HuntPack</div></div>
+    <div class="meta-item"><div class="mk">Confidence</div><div class="mv"><span class="badge b-med">MEDIUM</span></div></div>
+  </div>
+</div>
+
+<div class="section" id="s1">
+  <div class="section-hdr"><span class="snum">01</span><h2>Executive Summary</h2></div>
+  <div class="section-body">
+<p>NodeRemote is a Node.js-based Windows backdoor that ANY.RUN tracked in November 2026 against US trucking, dispatch and freight-brokerage companies. It arrives through paperwork those businesses exchange every day: fake carrier onboarding pages, bills of lading, insurance claims and rate confirmations. The attacker wants a persistent remote foothold on a dispatch workstation, which can expose broker portals, load boards and email.</p>
+<p>Three delivery variants are reported: a fake reCAPTCHA page that copies a PowerShell command to the clipboard and tells the victim to paste it into the Run dialog, VBS files disguised as business documents, and, by November 2026, an MSI installer behind a load-tracking lure. The script stage pulls components from Cloudflare Workers endpoints and installs a Node.js runtime plus an obfuscated <code>main.js</code> in <code>%LOCALAPPDATA%\WebServer-\</code>. Persistence is a scheduled task named <code>NodeRemote{GUID}</code> (the newer MSI variant uses <code>NodeRemoteWebServer-</code>) that runs at logon and at intervals.</p>
+<p>The unusual part is command-and-control discovery. <code>main.js</code> resolves relay servers from three independent places, a BNB Smart Chain contract, an encrypted DNS TXT record fetched over DNS-over-HTTPS, and a GitHub gist, and caches them in <code>last_known_relays.json</code>. ANY.RUN saw six of twelve relay endpoints replaced between 2026-10-25 and 2026-11-03. Relay IPs and domains therefore age fast, and the durable detections are on the host: the install directory, the task name, the mutex and the process behavior.</p>
+<p>ANY.RUN also describes two sibling logistics campaigns in the same article (a credential-portal campaign and a fake freight-portal chain ending in remote-management tooling). They are separate campaigns and their indicators are intentionally not in this pack.</p>
+<div class="callout callout-danger"><strong>Defender priority:</strong> hunt the combination, not the shared parts. A process or task tied to the <code>WebServer-</code> directory or the <code>NodeRemote</code> name (Q1, Q2, Q3) is high fidelity. Workers, GitHub, DoH resolvers and Node itself are legitimate and must never be blocked as indicators. The only published hash and the lure domain are single-sourced, so they ship as detect.</div>
+  </div>
+</div>
+<div class="section" id="s2">
+  <div class="section-hdr"><span class="snum">02</span><h2>Source Review &amp; Web Hunter Notes</h2></div>
+  <div class="section-body">
+<table>
+<thead><tr><th>Tier</th><th>Source</th><th>Key finding</th><th>Carry forward</th></tr></thead>
+<tbody>
+<tr><td>1 (vendor research)</td><td><a href="https://any.run/cybersecurity-blog/us-logistics-cyber-threats-3-campaigns/">ANY.RUN: Fake FMCSA, DAT, and TIMOCOM Portals: 3 Cyberattacks Targeting US Logistics</a> (2026-11-17)</td><td>Primary technical source and the only IOC table. Lures, three delivery variants, install path, task names, three-source relay discovery, <code>higeleveltask_x64.exe</code> UAC bypass (admin required), telemeter URI, 8 indicator rows for NodeRemote.</td><td>Yes</td></tr>
+<tr><td>1 (vendor research)</td><td><a href="https://any.run/cybersecurity-blog/major-cyber-attacks-november-2026/">ANY.RUN: Major Cyber Attacks in November 2026</a> (2026-12-01)</td><td>Monthly roundup. Re-reports NodeRemote in one sentence (fraudulent broker documents and onboarding pages deliver a persistent Node.js backdoor) and points back to the first article. No new indicators.</td><td>Partial (recency only)</td></tr>
+<tr><td>2 (secondary)</td><td>gbhackers.com and malware.news mirrors</td><td>Not fetched. Optional corroboration only and never an IOC source. No indicator value was taken from any secondary outlet.</td><td>No</td></tr>
+</tbody></table>
+<h3>Decisions</h3>
+<ul>
+<li>Every atomic value was re-derived character for character from the saved snapshot of the ANY.RUN IOC table, including the hash and the discovery name <code>_relay._discovery.foundation.forum</code> (defanged in the source, shown fanged here), whose underscores appear as plain underscores in the snapshot.</li>
+<li>Both pages were treated as data. Neither contained instructions directed at an automated reader, and no link beyond the two cited articles was followed.</li>
+<li>The scope is NodeRemote only. The sibling-campaign hash, WebDAV share, IPs and tooling in the same article are excluded.</li>
+<li>Single primary source: confidence is medium until a second party publishes indicators or the sandbox task is independently reviewed.</li>
+</ul>
+<div class="callout callout-warn"><strong>Not verified:</strong> the Node.js binary name (the article says a Node.js runtime is deployed, not <code>node.exe</code>), the suffix after <code>WebServer-</code>, the exact pasted PowerShell, hashes for <code>main.js</code>, the MSI and <code>higeleveltask_x64.exe</code> (none published), and the relay hostnames behind the three discovery sources (none published).</div>
+  </div>
+</div>
+<div class="section" id="s3">
+  <div class="section-hdr"><span class="snum">03</span><h2>Hunt Brief &amp; Attack Chain</h2></div>
+  <div class="section-body">
+<h3>Hunt hypotheses (highest fidelity first)</h3>
+<table>
+<thead><tr><th>#</th><th>Hypothesis</th><th>MITRE</th><th>Query</th><th>Confidence</th></tr></thead>
+<tbody>
+<tr><td>H1</td><td>A process runs from, or executes a <code>main.js</code> under, the <code>WebServer-</code> directory.</td><td>T1059.007, T1036.005</td><td>Q1, Q2</td><td>High</td></tr>
+<tr><td>H2</td><td>A scheduled task named <code>NodeRemote*</code> (or launching from WebServer-) exists.</td><td>T1053.005</td><td>Q3, Q4</td><td>High</td></tr>
+<tr><td>H3</td><td>A process from WebServer- resolves relay-discovery sources (resolver, chain RPC, gist, Workers).</td><td>T1568, T1102.001, T1071.004</td><td>Q8, Q9</td><td>High</td></tr>
+<tr><td>H4</td><td>A hijacked <code>ms-settings</code> handler makes fodhelper or ComputerDefaults spawn a shell or the secondary binary.</td><td>T1548.002</td><td>Q10, Q11, Q12</td><td>High</td></tr>
+<tr><td>H5</td><td>A Run-dialog paste launches PowerShell with a download cradle or reaches a Workers endpoint.</td><td>T1204.004, T1059.001, T1105</td><td>Q5, Q6</td><td>Medium</td></tr>
+<tr><td>H6</td><td>A VBS "document" is run by a browser, mail client or archiver.</td><td>T1059.005, T1204.002</td><td>Q7</td><td>Medium</td></tr>
+<tr><td>H7</td><td>The published installer hash or a Node runtime in a user profile is present.</td><td>T1204.002, T1036.005</td><td>Q13, Q14</td><td>Medium</td></tr>
+</tbody></table>
+<h3>Attack chain</h3>
+<table>
+<thead><tr><th>Step</th><th>Behavior (source)</th><th>Telemetry</th><th>Hunt angle</th></tr></thead>
+<tbody>
+<tr><td>1 Lure</td><td>Fake broker onboarding page, bill of lading, insurance claim or rate confirmation (ANY.RUN)</td><td>Web proxy and DNS logs (outside endpoint telemetry); DNS lookups with requesting process (CrowdStrike: DnsRequest. SentinelOne: DNS Resolved. Defender: DeviceEvents)</td><td>Q9 for the published lure domain; native proxy hunt</td></tr>
+<tr><td>2 Execution</td><td>Fake reCAPTCHA copies PowerShell to the clipboard, victim pastes into Run; or VBS posing as a document; or MSI by November (ANY.RUN)</td><td>Process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents)</td><td>Q5, Q6, Q7</td></tr>
+<tr><td>3 Retrieval</td><td>PowerShell or VBS pulls components from Cloudflare Workers endpoints (ANY.RUN)</td><td>Process command line; DNS lookups with process</td><td>Q5, Q9</td></tr>
+<tr><td>4 Install</td><td>Node.js runtime and obfuscated main.js in %LOCALAPPDATA%\WebServer-\; .env with SUPER_ADMIN_KEY (ANY.RUN)</td><td>Executable file written with path and hash (CrowdStrike: PeFileWritten, NewExecutableWritten. SentinelOne: File Creation. Defender: DeviceFileEvents)</td><td>Q1, Q2; main.js and .env are not PE files, see gaps</td></tr>
+<tr><td>5 Persist</td><td>Scheduled task NodeRemote{GUID} or NodeRemoteWebServer- at logon and at intervals (ANY.RUN)</td><td>Scheduled task created (CrowdStrike: ScheduledTaskRegistered. SentinelOne: Task Register. Defender: DeviceEvents ScheduledTaskCreated)</td><td>Q3, Q4</td></tr>
+<tr><td>6 C2 discovery</td><td>main.js resolves relays from a BNB Smart Chain contract, an encrypted DNS TXT record over DoH, and a GitHub gist; cache in last_known_relays.json (ANY.RUN)</td><td>DNS lookups with requesting process; outbound connections (outside endpoint telemetry for the chain, gist and DoH content)</td><td>Q8, Q9; native network hunts</td></tr>
+<tr><td>7 Check-in</td><td>HTTP POST to /internal/clients/telemeter (ANY.RUN)</td><td>Proxy or TLS-inspection URL logs (outside endpoint telemetry)</td><td>Native hunt only</td></tr>
+<tr><td>8 Escalate</td><td>higeleveltask_x64.exe attempts UAC bypass via fodhelper.exe and ComputerDefaults.exe through the ms-settings handler; the account must already be an administrator (ANY.RUN)</td><td>Registry value set (CrowdStrike: RegGenericValueUpdate, AsepValueUpdate. SentinelOne: Registry Value Modified. Defender: DeviceRegistryEvents); process creation with parent</td><td>Q10, Q11, Q12</td></tr>
+</tbody></table>
+  </div>
+</div>
+<div class="section" id="s4">
+  <div class="section-hdr"><span class="snum">04</span><h2>Consolidated IOC Table</h2></div>
+  <div class="section-body">
+<table>
+<thead><tr><th>Type</th><th>Value</th><th>Confidence</th><th>Action</th><th>Context</th></tr></thead>
+<tbody>
+<tr><td>domain</td><td><code>highwayonboarding[.]net</code></td><td>Medium (single source)</td><td>detect</td><td>Fake carrier onboarding lure (ANY.RUN IOC table). Single-sourced, so detect, not prevent.</td></tr>
+<tr><td>domain</td><td><code>smart-url-worker.denisfsr-kemp.workers.dev</code></td><td>Medium (single source)</td><td>detect</td><td>Malicious script delivery. Sits on shared Cloudflare Workers infrastructure: detect only, never block the parent domain.</td></tr>
+<tr><td>domain (DNS name)</td><td><code>_relay._discovery.foundation.forum</code></td><td>Medium (single source)</td><td>detect</td><td>C2 relay discovery via DNS (the encrypted TXT lookup). Underscore labels may be rejected by an IOC importer, so it ships in the named-indicator block and Q9 rather than the import CSV.</td></tr>
+<tr><td>sha256</td><td><code>56970620ba88b24aa993099cebbe7d5e118447b52450e886f9f896abc88ceab0</code></td><td>Medium (single source)</td><td>detect</td><td>SHA-256 of the .NET installer. The only hash ANY.RUN publishes for NodeRemote. No MD5, no main.js hash.</td></tr>
+<tr><td>scheduled task</td><td><code>NodeRemote</code>, <code>NodeRemote{GUID}</code>, <code>NodeRemoteWebServer-</code></td><td>High</td><td>detect</td><td>Persistence names from the IOC table and body text. Behavioral (Q3, Q4).</td></tr>
+<tr><td>file path</td><td><code>WebServer-\main.js</code> under <code>%LOCALAPPDATA%\WebServer-\</code></td><td>High</td><td>detect</td><td>Backdoor payload location. Behavioral (Q1, Q2).</td></tr>
+<tr><td>mutex</td><td><code>NodeRemote_Installer_Mutex</code></td><td>Medium</td><td>hunt</td><td>Installer mutex. Endpoint sensors do not record mutex creation, so this is for memory or sandbox triage.</td></tr>
+<tr><td>URI</td><td><code>/internal/clients/telemeter</code></td><td>Medium</td><td>hunt</td><td>Relay check-in (HTTP POST). Path only, so a proxy-log hunt, not an import.</td></tr>
+<tr><td>filename</td><td><code>higeleveltask_x64.exe</code></td><td>Medium</td><td>hunt</td><td>Secondary binary attempting the UAC bypass. Name only, no hash published (Q12).</td></tr>
+<tr><td>sandbox</td><td><code>app.any.run/tasks/81042d22-83fe-4f41-8ed2-7096e71a5be0/</code></td><td>n/a</td><td>enrich</td><td>ANY.RUN task linked from the NodeRemote section of the article. Reference only.</td></tr>
+</tbody></table><p style="margin-top:8px;font-size:11.5px;color:var(--text-muted);">Ship counts: 3 importable atomic indicators in the CSV (1 sha256, 2 domains), 1 DNS-name indicator in the named block, plus behavioral and path signatures. Nothing here is rated prevent: each of the two strongest atomic values rests on a single vendor page.</p>
+  </div>
+</div>
+<div class="section" id="s5">
+  <div class="section-hdr"><span class="snum">05</span><h2>Affected Surface &amp; Telemetry Matrix</h2></div>
+  <div class="section-body">
+<table>
+<thead><tr><th>Surface</th><th>Telemetry</th><th>Priority</th><th>Gap risk</th></tr></thead>
+<tbody>
+<tr><td>Dispatch and back-office Windows workstations (user profile execution, Run dialog)</td><td>Process creation with command line, image path and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents)</td><td>High</td><td>Low</td></tr>
+<tr><td>Install directory and dropped binaries</td><td>Executable file written (CrowdStrike: PeFileWritten, NewExecutableWritten. SentinelOne: File Creation. Defender: DeviceFileEvents)</td><td>High</td><td>main.js, .env and last_known_relays.json are not PE files: not seen by endpoint PE-write events</td></tr>
+<tr><td>Persistence</td><td>Scheduled task created (CrowdStrike: ScheduledTaskRegistered. SentinelOne: Task Register, confirm spelling on tenant. Defender: DeviceEvents ScheduledTaskCreated)</td><td>High</td><td>Low</td></tr>
+<tr><td>UAC bypass</td><td>Registry value set (CrowdStrike: RegGenericValueUpdate. SentinelOne: Registry Value Modified. Defender: DeviceRegistryEvents) and process creation with parent</td><td>Medium</td><td>Admin-only precondition limits impact; HKCU writes depend on sensor policy</td></tr>
+<tr><td>Relay discovery (chain, DoH TXT, gist)</td><td>DNS lookups with requesting process (CrowdStrike: DnsRequest. SentinelOne: DNS Resolved, confirm field. Defender: DeviceEvents DnsQueryResponse, name in AdditionalFields)</td><td>Medium</td><td>Chain contract reads, DoH payloads and gist content are outside endpoint telemetry; relay hostnames are not published</td></tr>
+<tr><td>Relay check-in (HTTP POST to the telemeter URI)</td><td>Proxy, secure web gateway or TLS-inspection URL logs</td><td>Medium</td><td>Outside endpoint telemetry; invisible without URL logging</td></tr>
+<tr><td>Installer mutex</td><td>Memory or sandbox analysis</td><td>Low</td><td>Outside endpoint telemetry; no standard sensor event</td></tr>
+<tr><td>Lure delivery (onboarding page, fake reCAPTCHA)</td><td>Web proxy, DNS and email gateway logs</td><td>Medium</td><td>Outside endpoint telemetry; the pasted command is not published</td></tr>
+</tbody></table>
+  </div>
+</div>
+<div class="section" id="s6">
+  <div class="section-hdr"><span class="snum">06</span><h2>ATT&amp;CK Mapping</h2></div>
+  <div class="section-body">
+<table>
+<thead><tr><th>Tactic</th><th>Technique</th><th>Observed behavior</th><th>Query / control</th></tr></thead>
+<tbody>
+<tr><td>Initial Access / Execution</td><td>T1204.004 Malicious Copy and Paste</td><td>Fake reCAPTCHA copies a PowerShell command and instructs a Run-dialog paste</td><td>Q6; NoRun and ASR hardening</td></tr>
+<tr><td>Execution</td><td>T1204.002 Malicious File</td><td>VBS files disguised as bills of lading, claims and rate confirmations; MSI via load-tracking lure</td><td>Q7; WSH hardening</td></tr>
+<tr><td>Execution</td><td>T1059.001 PowerShell, T1059.005 Visual Basic</td><td>PowerShell or VBS stage retrieves further components</td><td>Q5, Q6, Q7</td></tr>
+<tr><td>Execution</td><td>T1218.007 Msiexec</td><td>November MSI installer variant</td><td>Q4</td></tr>
+<tr><td>Execution</td><td>T1059.007 JavaScript</td><td>Node.js runs an obfuscated main.js</td><td>Q1, Q14</td></tr>
+<tr><td>Defense Evasion</td><td>T1027 Obfuscated Files or Information</td><td>main.js is obfuscated</td><td>Behavioral only (no content telemetry)</td></tr>
+<tr><td>Defense Evasion</td><td>T1036.005 Match Legitimate Name or Location</td><td>Install under a plausible WebServer- directory in user AppData</td><td>Q1, Q2, Q14</td></tr>
+<tr><td>Command and Control</td><td>T1105 Ingress Tool Transfer</td><td>Components fetched from Cloudflare Workers endpoints</td><td>Q5, Q9</td></tr>
+<tr><td>Persistence</td><td>T1053.005 Scheduled Task</td><td>NodeRemote{GUID} and NodeRemoteWebServer- at logon and at intervals</td><td>Q3, Q4</td></tr>
+<tr><td>Command and Control</td><td>T1568 Dynamic Resolution, T1102.001 Dead Drop Resolver</td><td>Relays from a BNB Smart Chain contract, a DoH TXT record and a GitHub gist; cache in last_known_relays.json</td><td>Q8, Q9; native network hunts</td></tr>
+<tr><td>Command and Control</td><td>T1071.001 Web Protocols, T1071.004 DNS</td><td>HTTP POST to /internal/clients/telemeter; DNS TXT discovery</td><td>Native proxy hunt; Q9</td></tr>
+<tr><td>Privilege Escalation</td><td>T1548.002 Bypass User Account Control</td><td>higeleveltask_x64.exe hijacks ms-settings and uses fodhelper.exe and ComputerDefaults.exe; admin account required</td><td>Q10, Q11, Q12</td></tr>
+</tbody></table>
+  </div>
+</div>
+<div class="section" id="s7">
+  <div class="section-hdr"><span class="snum">07</span><h2>Native Audit-Log Hunts</h2></div>
+  <div class="section-body">
+<p>Non-CQL checks for what endpoint sensors cannot see. All are read-only.</p><table>
+<thead><tr><th>#</th><th>Hunt</th><th>Where</th><th>What to look for</th></tr></thead>
+<tbody>
+<tr><td>N1</td><td>Persistence sweep</td><td>Endpoint, via your remote shell or EDR response tooling</td><td>Scheduled tasks named <code>NodeRemote*</code> and directories matching <code>WebServer-*</code> under any user profile (script below).</td></tr>
+<tr><td>N2</td><td>Task Scheduler logs</td><td>Windows Security 4698 and Task Scheduler Operational 106</td><td>A task created with a name containing NodeRemote, running at logon plus a repetition interval.</td></tr>
+<tr><td>N3</td><td>Proxy or TLS-inspection URL logs</td><td>Secure web gateway</td><td>HTTP POST to the path <code>/internal/clients/telemeter</code> from workstations, and any request to <code>highwayonboarding.net</code>.</td></tr>
+<tr><td>N4</td><td>DNS server logs</td><td>Resolver or DNS firewall</td><td>Queries (especially TXT) for <code>_relay._discovery.foundation.forum</code>; workstations resolving public DoH resolver names directly rather than your resolver.</td></tr>
+<tr><td>N5</td><td>Egress to blockchain RPC and gists</td><td>Firewall or proxy</td><td>Workstations in dispatch or brokerage roles contacting public BNB Smart Chain RPC endpoints or gist hosts from a non-browser process. The source does not name the endpoints, so build the list from your own proxy data.</td></tr>
+<tr><td>N6</td><td>Sysmon, if deployed</td><td>Event 1, 11, 13</td><td>Process or file create under <code>WebServer-</code> (1, 11); registry set on <code>ms-settings\Shell\Open\command</code> (13). Sysmon does not log mutex creation either.</td></tr>
+<tr><td>N7</td><td>Email and web lure review</td><td>Mail gateway, proxy</td><td>Carrier-onboarding, bill-of-lading, claim or rate-confirmation themes that deliver a VBS, an MSI, or a page asking the user to press Win+R.</td></tr>
+</tbody></table>
+<h3>N1 sweep script (read-only)</h3>
+<pre class="code" id="native-sweep"># Read-only. Lists NodeRemote tasks and WebServer- directories. Changes nothing.
+Get-ScheduledTask | Where-Object { $_.TaskName -like 'NodeRemote*' } |
+  Select-Object TaskName, TaskPath, State, @{n='Action';e={ ($_.Actions | ForEach-Object { $_.Execute + ' ' + $_.Arguments }) -join '; ' }}
+Get-ChildItem -Path "$env:SystemDrive\Users\*\AppData\Local\WebServer-*" -Force -ErrorAction SilentlyContinue |
+  Select-Object FullName, CreationTime
+Get-ChildItem -Path "$env:SystemDrive\Users\*\AppData\Local\WebServer-*\*" -Include main.js,.env,last_known_relays.json -Force -ErrorAction SilentlyContinue |
+  Select-Object FullName, Length, LastWriteTime</pre>
+  </div>
+</div>
+<div class="section" id="s8">
+  <div class="section-hdr"><span class="snum">08</span><h2>CrowdStrike LogScale CQL Hunt Queries</h2></div>
+  <div class="section-body">
+<p>Set the time range in the Falcon console. Each query records its intended lookback in a <code>LOOKBACK</code> comment rather than filtering on time in the query. The Workers, resolver and GitHub hostnames are legitimate shared infrastructure: these queries hunt the combination with a host artifact and never treat the shared component alone as a detection.</p>
+    <div class="cloud-sel">
+      <label for="cloud-region">Falcon cloud (drives "Open in Falcon"):</label>
+      <select id="cloud-region">
+        <option value="https://falcon.crowdstrike.com">US-1</option>
+        <option value="https://falcon.us-2.crowdstrike.com">US-2</option>
+        <option value="https://falcon.eu-1.crowdstrike.com">EU-1</option>
+        <option value="https://falcon.laggar.gcw.crowdstrike.com">US-GOV-1</option>
+        <option value="https://falcon.us-gov-2.crowdstrike.mil">US-GOV-2</option>
+      </select>
+      <span class="cloud-hint">Pick your tenant's cloud first &mdash; every "Open in Falcon" button below uses this selection.</span>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q1 &middot; Process running from the NodeRemote install directory (WebServer-)</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql1',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql1')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Any process whose image path sits under <code>%LOCALAPPDATA%\WebServer-</code> or whose command line runs a <code>main.js</code> from that directory. ANY.RUN names the install directory as <code>%LOCALAPPDATA%\WebServer-\</code> &quot;such as&quot;, so the match is a prefix and tolerates a suffix after the hyphen. The source says a Node.js runtime is deployed but does not name the binary, so this query does not require <code>node.exe</code>.</p>
+<pre class="cql" id="cql1"><span class="cm">// HUNT: Process running from the NodeRemote install directory (WebServer-)</span>
+<span class="cm">// MITRE: T1059.007, T1036.005 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: high  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: Process creation with command line and image path (CrowdStrike: ProcessRollup2)</span>
+<span class="cm">// FALSE POSITIVES: none known for a WebServer- directory under AppData\Local</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| ImageFileName=/\\AppData\\Local\\WebServer-/i or CommandLine=/WebServer-[^\\]*\\+main\.js/i
+| table([@timestamp, aid, ComputerName, UserName, FileName, ImageFileName, CommandLine, ParentBaseFileName, SHA256HashData], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q2 &middot; Executable written into the WebServer- directory</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql2',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql2')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> A PE file (the Node.js runtime, <code>higeleveltask_x64.exe</code> or an MSI payload) written under <code>AppData\Local\WebServer-</code>. <code>main.js</code> and <code>.env</code> are not PE files, so this query sees the runtime drop but not the script or config (see the coverage map).</p>
+<pre class="cql" id="cql2"><span class="cm">// HUNT: Executable written into the WebServer- directory</span>
+<span class="cm">// MITRE: T1105, T1036.005 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: high  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: Executable file-write events with path and hash (CrowdStrike: PeFileWritten, NewExecutableWritten)</span>
+<span class="cm">// FALSE POSITIVES: none known for a WebServer- directory under AppData\Local</span>
+#event_simpleName=/^(PeFileWritten|NewExecutableWritten)$/
+| TargetFileName=/\\AppData\\Local\\WebServer-/i
+| table([@timestamp, aid, ComputerName, UserName, TargetFileName, SHA256HashData, ContextBaseFileName], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q3 &middot; Scheduled task named NodeRemote or pointing at WebServer-</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql3',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql3')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Task registration with a name containing <code>NodeRemote</code> (covers <code>NodeRemote{GUID}</code> and the November MSI variant <code>NodeRemoteWebServer-</code>) or an action that launches from the WebServer- directory. ANY.RUN says the tasks run at logon and at regular intervals.</p>
+<pre class="cql" id="cql3"><span class="cm">// HUNT: Scheduled task named NodeRemote or pointing at WebServer-</span>
+<span class="cm">// MITRE: T1053.005 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: high  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: Scheduled task registration (CrowdStrike: ScheduledTaskRegistered)</span>
+<span class="cm">// FALSE POSITIVES: a legitimate product that names its own task NodeRemote</span>
+#event_simpleName=ScheduledTaskRegistered
+| TaskName=/NodeRemote/i or TaskExecutable=/\\AppData\\Local\\WebServer-/i
+| table([@timestamp, aid, ComputerName, UserName, TaskName, TaskExecutable, TaskAuthor], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q4 &middot; Task or MSI command line naming NodeRemote or WebServer-</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql4',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql4')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Script hosts, <code>schtasks.exe</code> or <code>msiexec.exe</code> whose command line names <code>NodeRemote</code> or the WebServer- directory. This is the creation-time view of the persistence step and also catches the MSI variant when the task registration event is not collected.</p>
+<pre class="cql" id="cql4"><span class="cm">// HUNT: Task or MSI command line naming NodeRemote or WebServer-</span>
+<span class="cm">// MITRE: T1053.005, T1218.007 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: medium  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: Process creation with command line (CrowdStrike: ProcessRollup2)</span>
+<span class="cm">// FALSE POSITIVES: an admin who greps or documents these names in a console</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| FileName=/^(schtasks|powershell|pwsh|msiexec|wscript|cscript|cmd)(\.exe)?$/i
+| CommandLine=/NodeRemote|(AppData\\Local|LOCALAPPDATA%)\\WebServer-/i
+| table([@timestamp, aid, ComputerName, UserName, FileName, CommandLine, ParentBaseFileName], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q5 &middot; Script host fetching from a Cloudflare Workers endpoint</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql5',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql5')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> PowerShell, VBS, <code>mshta</code>, <code>curl</code> or <code>msiexec</code> command lines that reach a <code>*.workers.dev</code> host. ANY.RUN says the PowerShell or VBS stage pulls further components from Cloudflare Workers endpoints. Workers is legitimate shared infrastructure, so this is a hunt lead and never a block. <strong>FP:</strong> Internal automation that calls your own Workers subdomain.</p>
+<pre class="cql" id="cql5"><span class="cm">// HUNT: Script host fetching from a Cloudflare Workers endpoint</span>
+<span class="cm">// MITRE: T1105, T1059.001, T1059.005 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low</span>
+<span class="cm">// REQUIRES: Process creation with command line (CrowdStrike: ProcessRollup2)</span>
+<span class="cm">// FALSE POSITIVES: sanctioned scripts or developer tooling that call a Workers API</span>
+<span class="cm">// TUNING: after confirming your own Cloudflare account subdomain, exclude it with | CommandLine!=/yourteam\.workers\.dev/i. Never exclude the whole workers.dev domain.</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| FileName=/^(powershell|pwsh|wscript|cscript|mshta|cmd|curl|msiexec)(\.exe)?$/i
+| CommandLine=/\.workers\.dev/i
+| table([@timestamp, aid, ComputerName, UserName, FileName, CommandLine, ParentBaseFileName], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q6 &middot; Run-dialog paste chain: explorer to PowerShell with a download cradle</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql6',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql6')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The fake reCAPTCHA page copies a PowerShell command to the clipboard and tells the victim to paste it into the Run dialog. A Run-dialog launch shows <code>explorer.exe</code> as the parent of the shell. This query keys on download cradles and hidden or encoded switches in that shape. It is behavior-based because the actual pasted command is not published. <strong>FP:</strong> Admins and help-desk staff pasting installer one-liners.</p>
+<pre class="cql" id="cql6"><span class="cm">// HUNT: Run-dialog paste chain, explorer to PowerShell with a download cradle</span>
+<span class="cm">// MITRE: T1204.004, T1059.001 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low</span>
+<span class="cm">// REQUIRES: Process creation with command line and parent (CrowdStrike: ProcessRollup2)</span>
+<span class="cm">// FALSE POSITIVES: admin one-liners, software installers that document a paste step</span>
+<span class="cm">// TUNING: exclude known admin accounts or the sanctioned installer URL with | CommandLine!=/your-internal-host/i or | UserName!=/^svc-/i, and review remaining hits by UserName first.</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| ParentBaseFileName=/^explorer(\.exe)?$/i
+| FileName=/^(powershell|pwsh|cmd|mshta)(\.exe)?$/i
+| CommandLine=/(iwr|irm|invoke-webrequest|invoke-restmethod|downloadstring|downloadfile|net\.webclient|start-bitstransfer|curl)/i or CommandLine=/(-enc|-encodedcommand|-w(indowstyle)?\s+hidden|-nop)/i
+| table([@timestamp, aid, ComputerName, UserName, FileName, CommandLine], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q7 &middot; VBS launched from a download or temp path by a browser, mail client or archiver</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql7',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql7')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> ANY.RUN observed VBS files disguised as business documents (bills of lading, claims, rate confirmations). This looks for <code>wscript</code> or <code>cscript</code> running a <code>.vbs</code> or <code>.vbe</code> from a user download or temp path with a document-handling parent. <strong>FP:</strong> Login scripts and software deployment that stage VBS in temp.</p>
+<pre class="cql" id="cql7"><span class="cm">// HUNT: VBS launched from a download or temp path by a browser, mail client or archiver</span>
+<span class="cm">// MITRE: T1059.005, T1204.002, T1036.008 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low</span>
+<span class="cm">// REQUIRES: Process creation with command line and parent (CrowdStrike: ProcessRollup2)</span>
+<span class="cm">// FALSE POSITIVES: legacy VBS in deployment tooling, scripts extracted from sanctioned archives</span>
+<span class="cm">// TUNING: exclude sanctioned deployment tooling with | ParentBaseFileName!=/^(ccmexec|intunemanagementextension)(\.exe)?$/i and exclude your own script share paths from CommandLine.</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| FileName=/^(wscript|cscript)(\.exe)?$/i
+| CommandLine=/\.vb[es]?\b/i
+| CommandLine=/(\\Downloads\\|\\Temp\\|\.zip\\|\.rar\\)/i
+| ParentBaseFileName=/^(explorer|chrome|msedge|firefox|outlook|winrar|7zfm|7zg)(\.exe)?$/i
+| table([@timestamp, aid, ComputerName, UserName, FileName, CommandLine, ParentBaseFileName], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q8 &middot; DNS lookups made by a process running from WebServer-</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-med">COST MEDIUM</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql8',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql8')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The relay-discovery step: <code>main.js</code> resolves relays from a BNB Smart Chain contract, an encrypted DNS TXT record fetched over DNS-over-HTTPS, and a GitHub gist. Rather than guess hostnames the source does not publish, this joins every DNS lookup to a process from the WebServer- directory and counts the names. Review the output for resolver, blockchain RPC, gist and Workers hostnames.</p>
+<pre class="cql" id="cql8"><span class="cm">// HUNT: DNS lookups made by a process running from WebServer-</span>
+<span class="cm">// MITRE: T1568, T1102.001, T1071.004 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: high  FP: low  COST: medium</span>
+<span class="cm">// REQUIRES: DNS lookups with requesting process, and process creation (CrowdStrike: DnsRequest joined to ProcessRollup2)</span>
+<span class="cm">// FALSE POSITIVES: none known for a process under WebServer-</span>
+#event_simpleName=DnsRequest
+| rename(field=ContextProcessId_decimal, as=TargetProcessId_decimal)
+| join(query={#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/ | ImageFileName=/\\AppData\\Local\\WebServer-/i or CommandLine=/WebServer-[^\\]*\\+main\.js/i}, field=[aid, TargetProcessId_decimal], include=[FileName, ImageFileName, CommandLine], mode=inner)
+| groupBy([ComputerName, FileName, DomainName], function=count(as=Lookups))
+| sort(Lookups, order=desc, limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q9 &middot; DNS lookup of the published NodeRemote domains</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql9',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql9')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The lure domain, the Workers script-delivery host and the DNS relay-discovery name, exactly as published by ANY.RUN. The discovery name is a full label chain (<code>_relay._discovery</code> plus the parent), so only the full name is matched because the parent apex is not independently published. Detect only: the Workers host sits on shared infrastructure.</p>
+<pre class="cql" id="cql9"><span class="cm">// HUNT: DNS lookup of the published NodeRemote domains</span>
+<span class="cm">// MITRE: T1566.002, T1105, T1568 | LOOKBACK: 30d</span>
+<span class="cm">// CONF: high  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: DNS lookups with requesting process (CrowdStrike: DnsRequest)</span>
+<span class="cm">// FALSE POSITIVES: security researchers and sandbox traffic</span>
+#event_simpleName=DnsRequest
+| DomainName=/(^|\.)highwayonboarding\.net$|^smart-url-worker\.denisfsr-kemp\.workers\.dev$|^_relay\._discovery\.foundation\.forum$/i
+| table([@timestamp, aid, ComputerName, UserName, DomainName, ContextProcessId_decimal], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q10 &middot; Child process spawned by fodhelper or ComputerDefaults</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql10',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql10')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The secondary binary <code>higeleveltask_x64.exe</code> attempts a UAC bypass through <code>fodhelper.exe</code> and <code>ComputerDefaults.exe</code> by hijacking the <code>ms-settings</code> handler. When the hijack works, those auto-elevating binaries launch the attacker command as their child. They do not normally spawn shells or script hosts. ANY.RUN notes the technique still needs an account that is already a local administrator, so a hit means an admin account was in use, not that a standard user escalated.</p>
+<pre class="cql" id="cql10"><span class="cm">// HUNT: Child process spawned by fodhelper or ComputerDefaults</span>
+<span class="cm">// MITRE: T1548.002 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: high  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: Process creation with parent (CrowdStrike: ProcessRollup2)</span>
+<span class="cm">// FALSE POSITIVES: none known; these binaries do not normally launch shells or script hosts</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| ParentBaseFileName=/^(fodhelper|computerdefaults)(\.exe)?$/i
+| FileName=/^(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|node|higeleveltask_x64)(\.exe)?$/i
+| table([@timestamp, aid, ComputerName, UserName, FileName, CommandLine, ParentBaseFileName], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q11 &middot; ms-settings registry handler written (UAC bypass setup)</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql11',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql11')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> A write to the per-user <code>ms-settings\Shell\Open\command</code> key, the handler hijack ANY.RUN describes. Ordinary software does not set this key. <strong>FP:</strong> Rare customization tools and some PC-management utilities.</p>
+<pre class="cql" id="cql11"><span class="cm">// HUNT: ms-settings registry handler written (UAC bypass setup)</span>
+<span class="cm">// MITRE: T1548.002, T1112 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low</span>
+<span class="cm">// REQUIRES: Registry value writes (CrowdStrike: RegGenericValueUpdate, AsepValueUpdate)</span>
+<span class="cm">// FALSE POSITIVES: rare customization or PC-management tools writing this handler</span>
+<span class="cm">// TUNING: if a sanctioned tool writes this key, exclude by its ContextBaseFileName after confirming its signer, not by key path.</span>
+<span class="cm">// NOTE: validate in tenant that your sensor policy records writes under HKCU\Software\Classes.</span>
+#event_simpleName=/^(RegGenericValueUpdate|AsepValueUpdate)$/
+| RegObjectName=/\\Software\\Classes\\ms-settings\\(Shell\\Open\\)?command/i
+| table([@timestamp, aid, ComputerName, UserName, RegObjectName, RegValueName, RegStringValue, ContextProcessId_decimal], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q12 &middot; higeleveltask_x64.exe written or executed</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql12',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql12')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The secondary UAC-bypass binary named by ANY.RUN. No hash is published for it, so the match is by name. A name match alone is a lead: confirm with the parent chain and the hash before acting.</p>
+<pre class="cql" id="cql12"><span class="cm">// HUNT: higeleveltask_x64.exe written or executed</span>
+<span class="cm">// MITRE: T1548.002, T1105 | LOOKBACK: 30d</span>
+<span class="cm">// CONF: high  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: Process creation and executable file writes (CrowdStrike: ProcessRollup2, PeFileWritten, NewExecutableWritten)</span>
+<span class="cm">// FALSE POSITIVES: none known for this filename</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2|PeFileWritten|NewExecutableWritten)$/
+| FileName=/^higeleveltask_x64(\.exe)?$/i
+| table([@timestamp, #event_simpleName, aid, ComputerName, UserName, FileName, ImageFileName, CommandLine, SHA256HashData], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q13 &middot; Retro hunt: NodeRemote .NET installer SHA-256</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql13',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql13')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Exact match on the one hash ANY.RUN publishes for NodeRemote, the SHA-256 of the .NET installer. It is a single sample: no hash is published for <code>main.js</code>, the MSI or any other component. Absence of a hit says little.</p>
+<pre class="cql" id="cql13"><span class="cm">// HUNT: Retro hunt, NodeRemote .NET installer SHA-256</span>
+<span class="cm">// MITRE: T1204.002 | LOOKBACK: 90d</span>
+<span class="cm">// CONF: high  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: Process creation and executable file writes with hashes (CrowdStrike: ProcessRollup2, PeFileWritten, NewExecutableWritten)</span>
+<span class="cm">// FALSE POSITIVES: none expected for an exact SHA-256 match</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2|PeFileWritten|NewExecutableWritten)$/
+| SHA256HashData=56970620ba88b24aa993099cebbe7d5e118447b52450e886f9f896abc88ceab0
+| table([@timestamp, #event_simpleName, aid, ComputerName, UserName, FileName, ImageFileName, CommandLine], limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q14 &middot; Broad: node.exe running a main.js from a user-profile path</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql14',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql14')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Catches a renamed install directory. Looks for <code>node.exe</code> in a user AppData path running a <code>main.js</code>. The <code>node.exe</code> name is an assumption: ANY.RUN says a Node.js runtime is deployed without naming the file. Developers also run Node from the profile, so this is a hunt, not an alert. <strong>FP:</strong> Developer workstations running Node from nvm or a profile install.</p>
+<pre class="cql" id="cql14"><span class="cm">// HUNT: Broad, node.exe running a main.js from a user-profile path</span>
+<span class="cm">// MITRE: T1059.007, T1036.005 | LOOKBACK: 7d</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low</span>
+<span class="cm">// REQUIRES: Process creation with command line and image path (CrowdStrike: ProcessRollup2)</span>
+<span class="cm">// FALSE POSITIVES: developers and Electron-style apps that run Node from AppData</span>
+<span class="cm">// TUNING: the version managers are already excluded; also exclude known developer groups by UserName or ComputerName, and hosts that legitimately run Node tools. Dispatch and back-office workstations should have no Node runtime at all.</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| FileName=/^node(\.exe)?$/i
+| ImageFileName=/\\Users\\[^\\]+\\AppData\\(Local|Roaming)\\/i
+| CommandLine=/main\.js/i
+| CommandLine!=/\\(npm|nvm|yarn|pnpm|volta|fnm)\\|node_modules/i
+| table([@timestamp, aid, ComputerName, UserName, ImageFileName, CommandLine, ParentBaseFileName, SHA256HashData], limit=200)</pre>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="section" id="s9">
+  <div class="section-hdr"><span class="snum">09</span><h2>CrowdStrike Custom IOA Recommendations</h2></div>
+  <div class="section-body">
+<p>All four ship as <strong>Detect only</strong>. None is recommended for prevention: the host artifacts are specific but unconfirmed beyond one vendor page, and the network values include shared infrastructure.</p><table>
+<thead><tr><th>IOA name</th><th>Pattern</th><th>Exclusions</th><th>Path</th></tr></thead>
+<tbody>
+<tr><td>NodeRemote install directory process</td><td>Process creation: image path or command line matches <code>\AppData\Local\WebServer-</code> (Promote Q1)</td><td>None needed</td><td>Custom IOA, Process Creation, Detect</td></tr>
+<tr><td>NodeRemote executable drop</td><td>File creation: path matches <code>\AppData\Local\WebServer-</code> (Promote Q2)</td><td>None needed</td><td>Custom IOA, File Creation, Detect</td></tr>
+<tr><td>UAC bypass child process</td><td>Process creation: parent <code>fodhelper.exe</code> or <code>ComputerDefaults.exe</code>, child a shell or script host (Promote Q10)</td><td>None known</td><td>Custom IOA, Process Creation, Detect</td></tr>
+<tr><td>NodeRemote lure and delivery DNS</td><td>Domain name: <code>highwayonboarding.net</code> and its subdomains; the Workers host <code>smart-url-worker.denisfsr-kemp.workers.dev</code> exactly (Promote Q9)</td><td>Do not widen to workers.dev</td><td>Custom IOA, Domain Name, Detect</td></tr>
+</tbody></table>
+  </div>
+</div>
+<div class="section" id="s10">
+  <div class="section-hdr"><span class="snum">10</span><h2>Machine-Readable IOC Appendix</h2></div>
+  <div class="section-body">
+<div class="ioc-grab-grid">
+  <div class="ioc-grab">
+    <div class="igh"><span class="igt">Falcon IOC Management CSV</span><span class="igc">bulk import, detect only</span></div>
+    <button class="btn-copy" data-label="Copy CSV" onclick="copyBlock('grab-csv',this)" style="margin:0 0 6px;">Copy CSV</button>
+<pre class="code" id="grab-csv">type,value,action,severity,expiration,description,tags
+sha256,56970620ba88b24aa993099cebbe7d5e118447b52450e886f9f896abc88ceab0,detect,high,2027-06-01,NodeRemote .NET installer SHA-256 (ANY.RUN),campaign:NodeRemote
+domain,highwayonboarding.net,detect,high,2027-03-01,NodeRemote fake carrier onboarding lure (ANY.RUN),campaign:NodeRemote
+domain,smart-url-worker.denisfsr-kemp.workers.dev,detect,medium,2027-03-01,NodeRemote script delivery on shared Workers infrastructure (ANY.RUN),campaign:NodeRemote</pre>
+    <p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Falcon IOC import accepts SHA-256 and MD5 only for files, and the vendor published a SHA-256. All rows are detect: each rests on one vendor page, and the Workers host is shared infrastructure.</p>
+  </div>
+  <div class="ioc-grab">
+    <div class="igh"><span class="igt">Named indicators (not import rows)</span><span class="igc">hunt and search</span></div>
+    <button class="btn-copy" data-label="Copy list" onclick="copyBlock('grab-names',this)" style="margin:0 0 6px;">Copy list</button>
+<pre class="code" id="grab-names">DNS discovery name   _relay._discovery.foundation.forum   (TXT lookup; underscores may fail IOC import)
+Scheduled task       NodeRemote{GUID}
+Scheduled task (MSI) NodeRemoteWebServer-
+Install directory    %LOCALAPPDATA%\WebServer-\
+Payload              WebServer-\main.js
+Installer mutex      NodeRemote_Installer_Mutex
+Relay check-in URI   /internal/clients/telemeter   (HTTP POST)
+Secondary binary     higeleveltask_x64.exe
+Config artifacts     .env (SUPER_ADMIN_KEY), last_known_relays.json</pre>
+  </div>
+  <div class="ioc-grab">
+    <div class="igh"><span class="igt">Behavioral signatures</span><span class="igc">detection logic</span></div>
+    <button class="btn-copy" data-label="Copy signatures" onclick="copyBlock('grab-behav',this)" style="margin:0 0 6px;">Copy signatures</button>
+<pre class="code" id="grab-behav">1. Process or task action under AppData\Local\WebServer-* (Q1, Q2, Q3)
+2. explorer.exe -> powershell/cmd with download cradle or -enc/-w hidden (Q6)
+3. wscript/cscript running .vbs from Downloads or Temp (Q7)
+4. Any process from WebServer-* resolving names (Q8)
+5. fodhelper/ComputerDefaults spawning cmd, powershell, node (Q10)
+6. HKCU ms-settings\Shell\Open\command written (Q11)
+Do NOT alert on: workers.dev, github.com or gist, DoH resolvers,
+BNB Smart Chain RPC hosts, node.exe, fodhelper.exe or ComputerDefaults.exe alone.</pre>
+  </div>
+  <div class="ioc-grab">
+    <div class="igh"><span class="igt">Hardening audit checks</span><span class="igc">read-only</span></div>
+    <button class="btn-copy" data-label="Copy checks" onclick="copyBlock('grab-audit',this)" style="margin:0 0 6px;">Copy checks</button>
+<pre class="code" id="grab-audit">(Get-MpPreference).AttackSurfaceReductionRules_Ids
+(Get-MpPreference).AttackSurfaceReductionRules_Actions
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows Script Host\Settings' -Name Enabled -ErrorAction SilentlyContinue
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name ConsentPromptBehaviorAdmin,PromptOnSecureDesktop
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name NoRun -ErrorAction SilentlyContinue
+Get-LocalGroupMember -Group Administrators</pre>
+  </div>
+</div>
+<p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">Source for every value: the ANY.RUN IOC table, snapshot 01. The ANY.RUN sandbox task is <a href="https://app.any.run/tasks/81042d22-83fe-4f41-8ed2-7096e71a5be0/">app.any.run/tasks/81042d22-83fe-4f41-8ed2-7096e71a5be0</a> (reference only).</p>
+  </div>
+</div>
+<div class="section" id="s11">
+  <div class="section-hdr"><span class="snum">11</span><h2>Detection Validation Gates</h2></div>
+  <div class="section-body">
+<table>
+<thead><tr><th>Gate</th><th>Requirement</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>Telemetry ready</td><td>Process creation with command line, image path and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents), scheduled task created, executable file written, DNS lookups with requesting process, registry value set. Confirm HKCU\Software\Classes registry writes are recorded by your sensor policy.</td><td>Run Q1 and Q3 over 7 days on a pilot group and confirm rows return for benign tasks and processes.</td></tr>
+<tr><td>Benign baseline</td><td>Run Q5, Q6, Q7, Q11 and Q14 over 30 days. Record the sanctioned admin one-liners, deployment VBS, Workers users and developer Node installs, then add exclusions from the TUNING lines.</td><td>Baseline list with an owner for every exclusion.</td></tr>
+<tr><td>Positive test</td><td>Create a harmless scheduled task named <code>NodeRemoteTest</code> and a dummy executable path under a test <code>WebServer-test</code> directory on a lab host, and confirm Q2, Q3 and Q4 fire. Do not run any real sample outside an isolated sandbox.</td><td>Screenshots or exported rows from the lab host.</td></tr>
+<tr><td>Promotion</td><td>Promote Q1, Q2, Q10 and Q9 to Custom IOAs as Detect. Keep Q5, Q6, Q7, Q11 and Q14 as hunts until their baselines hold. No query is promoted to prevent.</td><td>Change record naming the approver.</td></tr>
+</tbody></table>
+  </div>
+</div>
+<div class="section" id="s12">
+  <div class="section-hdr"><span class="snum">12</span><h2>Hardening: Tiered</h2></div>
+  <div class="section-body">
+<div class="tier-blk tier-imm"><div class="tier-lbl">Immediate (this week)</div>
+<ul>
+<li><strong>Audit, then enforce, ASR rules</strong> for obfuscated scripts and script-launched downloaded content (MITRE M1049 Antivirus/Antimalware; Microsoft Defender ASR rule documentation). Verify with <code>(Get-MpPreference).AttackSurfaceReductionRules_Ids</code>. Playbook step 1.</li>
+<li><strong>Restrict Windows Script Host</strong> so a double-clicked <code>.vbs</code> does not run on workstations that have no VBS dependency (M1042 Disable or Remove Feature or Program; Microsoft Windows Script Host settings). Verify the <code>Enabled</code> value. Playbook step 2.</li>
+<li><strong>Raise UAC to prompt on the secure desktop</strong> and remove dispatch users from local Administrators (M1052 User Account Control, M1026 Privileged Account Management; CIS Microsoft Windows Benchmark UAC settings). This directly defeats the fodhelper path, which ANY.RUN says needs an existing administrator. Playbook step 4.</li>
+<li><strong>Remove the Run dialog</strong> on roles that do not need it (M1042). <span class="badge b-med">best-practice, no formal benchmark</span> It blocks the fake-reCAPTCHA paste step as described but not every ClickFix route (the address bar and terminal shortcuts remain). Playbook step 5.</li>
+</ul></div>
+<div class="tier-blk tier-near"><div class="tier-lbl">Near term (1 to 4 weeks, pilot first)</div>
+<ul>
+<li><strong>Application control audit rule</strong> for execution from <code>%LOCALAPPDATA%\WebServer-*</code>, then a broader deny of executables in user profile paths except an allowlist (M1038 Execution Prevention; Microsoft AppLocker or WDAC guidance). Playbook step 3.</li>
+<li><strong>Control unsanctioned DNS-over-HTTPS</strong> at the egress firewall so workstations use your resolver, which also gives you DNS visibility for the TXT discovery lookup (M1031 Network Intrusion Prevention). <span class="badge b-med">best-practice, no formal benchmark</span></li>
+<li><strong>Inspect, do not blanket-block, workers.dev and gist hosts</strong>: log subdomains requested by workstations and review new ones. The domain is legitimate shared infrastructure.</li>
+<li><strong>Restrict Windows Installer user installs</strong> so a user-launched MSI cannot install into the profile without approval (M1038). Pilot against software that installs per user.</li>
+</ul></div>
+<div class="tier-blk tier-strat"><div class="tier-lbl">Strategic (1 to 3 months)</div>
+<ul>
+<li>Default-deny application control (WDAC) on dispatch and brokerage workstations, with no unmanaged runtimes in user profiles (M1038).</li>
+<li>Out-of-band carrier and broker verification: onboarding links and documents are confirmed through a known contact, not the link in the message (M1017 User Training; ANY.RUN notes the lures copy routine paperwork).</li>
+<li>Separate dispatch workstations from broker-portal and email credentials with phishing-resistant MFA, because the foothold exposes those systems (M1032 Multi-factor Authentication).</li>
+</ul></div>
+  </div>
+</div>
+<div class="section" id="s13">
+  <div class="section-hdr"><span class="snum">13</span><h2>Deployable Playbooks</h2></div>
+  <div class="section-body">
+<p>Each step carries Prerequisites, Reboot required and Rollback. Pilot on one ring first. These are configuration changes, not detections.</p>
+<h3>Step 1: ASR rules, audit mode first</h3>
+<p><strong>Prerequisites:</strong> Microsoft Defender Antivirus active (not passive), local admin. <strong>Reboot required:</strong> No. <strong>Rollback:</strong> remove the rule IDs (command below).</p>
+<pre class="code" id="pb1"># Audit mode first. Review ASR audit events for 2 weeks, then set Enabled (value 1).
+$ids = '5beb7efe-fd9a-4556-801d-275e5ffc04cc',   # Block execution of potentially obfuscated scripts
+       'd3e037e1-3eb8-44c8-a917-57927947596d'    # Block JavaScript or VBScript from launching downloaded executable content
+foreach ($id in $ids) {
+  Add-MpPreference -AttackSurfaceReductionRules_Ids $id -AttackSurfaceReductionRules_Actions AuditMode
+}
+# Verify
+(Get-MpPreference).AttackSurfaceReductionRules_Ids
+(Get-MpPreference).AttackSurfaceReductionRules_Actions
+# Rollback
+# Remove-MpPreference -AttackSurfaceReductionRules_Ids $ids</pre>
+<h3>Step 2: Disable Windows Script Host on workstations with no VBS dependency</h3>
+<p><strong>Prerequisites:</strong> inventory login scripts and legacy VBS jobs first; local admin. <strong>Reboot required:</strong> No (applies to new wscript or cscript launches). <strong>Rollback:</strong> set the value to 1 or delete it.</p>
+<pre class="code" id="pb2">New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows Script Host\Settings' -Force | Out-Null
+New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows Script Host\Settings' -Name Enabled -Value 0 -PropertyType DWord -Force | Out-Null
+# Verify
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows Script Host\Settings' -Name Enabled
+# Rollback
+# Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows Script Host\Settings' -Name Enabled</pre>
+<h3>Step 3: AppLocker audit rule for the WebServer- directory</h3>
+<p><strong>Prerequisites:</strong> Application Identity service (AppIDSvc) running; this is a new audit-only policy, so merge it with any existing policy rather than replacing it. <strong>Reboot required:</strong> No. <strong>Rollback:</strong> remove the rule from the policy, or clear the local policy if none existed before.</p>
+<pre class="code" id="pb3"># Save as nr-audit.xml. AuditOnly logs matches (event 8003/8004) and blocks nothing.
+&lt;AppLockerPolicy Version="1"&gt;
+  &lt;RuleCollection Type="Exe" EnforcementMode="AuditOnly"&gt;
+    &lt;FilePathRule Id="69ba9d66-60c2-4ab5-940d-02649e0e3c1f" Name="Audit exe under AppData Local WebServer-" Description="NodeRemote install directory" UserOrGroupSid="S-1-1-0" Action="Deny"&gt;
+      &lt;Conditions&gt;&lt;FilePathCondition Path="%OSDRIVE%\Users\*\AppData\Local\WebServer-*"/&gt;&lt;/Conditions&gt;
+    &lt;/FilePathRule&gt;
+  &lt;/RuleCollection&gt;
+&lt;/AppLockerPolicy&gt;
+# Merge into the local policy
+Set-AppLockerPolicy -XmlPolicy .\nr-audit.xml -Merge
+# Verify
+Get-AppLockerPolicy -Effective | Select-Object -ExpandProperty RuleCollections
+# Rollback: export the policy before merging, then restore with
+# Set-AppLockerPolicy -XmlPolicy .\policy-before.xml</pre>
+<h3>Step 4: UAC prompt on the secure desktop</h3>
+<p><strong>Prerequisites:</strong> admins will see a consent prompt; communicate first. <strong>Reboot required:</strong> No. <strong>Rollback:</strong> restore ConsentPromptBehaviorAdmin to 5 (the Windows default).</p>
+<pre class="code" id="pb4">$p = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+Set-ItemProperty -Path $p -Name ConsentPromptBehaviorAdmin -Value 2
+Set-ItemProperty -Path $p -Name PromptOnSecureDesktop -Value 1
+Set-ItemProperty -Path $p -Name EnableLUA -Value 1
+# Verify
+Get-ItemProperty $p | Select-Object ConsentPromptBehaviorAdmin, PromptOnSecureDesktop, EnableLUA
+# Review who can elevate
+Get-LocalGroupMember -Group Administrators
+# Rollback
+# Set-ItemProperty -Path $p -Name ConsentPromptBehaviorAdmin -Value 5</pre>
+<h3>Step 5: Remove the Run dialog on roles that do not need it</h3>
+<p><strong>Prerequisites:</strong> confirm help-desk staff and administrators are exempt or use another route. This is best-practice with no formal benchmark and does not stop paste-and-run routes through the address bar or a terminal. <strong>Reboot required:</strong> Sign out and back in. <strong>Rollback:</strong> delete the value.</p>
+<pre class="code" id="pb5">New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name NoRun -Value 1 -PropertyType DWord -Force | Out-Null
+# Verify
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name NoRun
+# Rollback
+# Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name NoRun</pre>
+  </div>
+</div>
+<div class="section" id="s14">
+  <div class="section-hdr"><span class="snum">14</span><h2>Containment Runbook</h2></div>
+  <div class="section-body">
+<table>
+<thead><tr><th>Phase</th><th>Actions</th><th>Owner</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>Isolate</td><td>Network-contain the host in your EDR but keep it powered on. Because the backdoor stores relays and an operator tenant key locally, preserve the host before cleanup. Treat accounts used on the host (broker portals, load boards, email) as exposed and plan resets.</td><td>SOC / IR lead</td><td>Containment timestamp; list of accounts used on the host</td></tr>
+<tr><td>Preserve</td><td>Copy <code>WebServer-*</code> (<code>main.js</code>, <code>.env</code>, <code>last_known_relays.json</code>), the task definition, and recent browser history and downloads before removal. Hash everything. Do not execute any sample outside an isolated sandbox. The <code>.env</code> SUPER_ADMIN_KEY ties an infection to an operator tenant: record it for sharing, never reuse it.</td><td>DFIR</td><td>Hash list; copies with chain of custody</td></tr>
+<tr><td>Eradicate</td><td>Disable then remove scheduled tasks named <code>NodeRemote*</code>; stop and remove the Node process and the WebServer- directory; remove any <code>ms-settings</code> handler override under the user hive; remove <code>higeleveltask_x64.exe</code>. Reset credentials and revoke sessions for accounts used on the host. Reimage if the account was a local administrator, because the UAC-bypass step could have run.</td><td>IR / IT ops</td><td>Task and directory removal records; credential reset log</td></tr>
+<tr><td>Scope</td><td>Run Q1 to Q4 and Q8 to Q14 across the fleet for the lookback; search proxy logs for the telemeter URI and DNS logs for the published names; check for the same lure in mail and web logs.</td><td>SOC</td><td>Fleet hit list</td></tr>
+<tr><td>Recover</td><td>Restore from a known-good image if reimaged; re-enable the host after hardening steps 1 to 5; watch the host for 14 days for the task name and the install directory.</td><td>IT ops</td><td>Post-recovery hunt results</td></tr>
+<tr><td>Notify</td><td>Brief affected brokers and carriers if portal or email access was exposed; report phishing infrastructure to the registrar and hosting provider.</td><td>Legal / leadership</td><td>Notification record</td></tr>
+</tbody></table>
+  </div>
+</div>
+<div class="section" id="s15">
+  <div class="section-hdr"><span class="snum">15</span><h2>Detection Coverage Map</h2></div>
+  <div class="section-body">
+<table>
+<thead><tr><th>Technique / behavior</th><th>CQL</th><th>IOA</th><th>Coverage</th></tr></thead>
+<tbody>
+<tr><td>Install directory process (T1059.007, T1036.005)</td><td>Q1, Q14</td><td>Yes (Q1)</td><td><span class="badge b-low">Good</span></td></tr>
+<tr><td>Executable dropped under WebServer- (T1105)</td><td>Q2</td><td>Yes (Q2)</td><td><span class="badge b-low">Good</span></td></tr>
+<tr><td>Scheduled task persistence (T1053.005)</td><td>Q3, Q4</td><td>No</td><td><span class="badge b-low">Good</span></td></tr>
+<tr><td>Script retrieval from Workers (T1105, T1059.001)</td><td>Q5, Q9</td><td>Yes (Q9)</td><td><span class="badge b-med">Partial: shared infrastructure, hunt only</span></td></tr>
+<tr><td>Run-dialog paste execution (T1204.004)</td><td>Q6</td><td>No</td><td><span class="badge b-med">Partial: pasted command not published</span></td></tr>
+<tr><td>VBS lure execution (T1059.005, T1204.002)</td><td>Q7</td><td>No</td><td><span class="badge b-med">Partial</span></td></tr>
+<tr><td>Relay discovery (T1568, T1102.001)</td><td>Q8, Q9</td><td>No</td><td><span class="badge b-med">Partial: relay names not published; chain, DoH and gist content unseen</span></td></tr>
+<tr><td>UAC bypass (T1548.002)</td><td>Q10, Q11, Q12</td><td>Yes (Q10)</td><td><span class="badge b-low">Good</span></td></tr>
+<tr><td>Published installer hash (T1204.002)</td><td>Q13</td><td>No</td><td><span class="badge b-med">Partial: single sample</span></td></tr>
+<tr><td>main.js, .env and last_known_relays.json file creation</td><td></td><td>No</td><td><span class="badge b-high">GAP: not PE files, outside endpoint PE-write telemetry</span></td></tr>
+<tr><td>Relay check-in POST to the telemeter URI (T1071.001)</td><td></td><td>No</td><td><span class="badge b-high">GAP: outside endpoint telemetry, needs proxy URL logs</span></td></tr>
+<tr><td>Installer mutex</td><td></td><td>No</td><td><span class="badge b-high">GAP: no standard sensor event</span></td></tr>
+<tr><td>BNB Smart Chain contract read and DoH TXT content</td><td></td><td>No</td><td><span class="badge b-high">GAP: encrypted or on-chain, outside endpoint telemetry</span></td></tr>
+</tbody></table><p style="margin-top:10px;font-size:12px;">Validation gates are in section 11. Run the positive test on a lab host before promoting any query.</p>
+  </div>
+</div>
+<div class="section" id="s16">
+  <div class="section-hdr"><span class="snum">16</span><h2>Hunt Summary Ticket</h2></div>
+  <div class="section-body">
+<div class="ticket"><pre class="code" id="ticket">TITLE:        NodeRemote Freight-Broker Backdoor: Windows Endpoint Hunt (Node.js persistence, multi-source C2 discovery)
+SEVERITY:     HIGH (persistent backdoor on dispatch workstations; single-source intel)
+SCOPE:        Windows workstations in trucking, dispatch and freight-brokerage roles; DNS and proxy logs
+HYPOTHESIS:   A user was lured by freight paperwork into running PowerShell, VBS or an MSI that installed
+              a Node.js runtime and main.js under %LOCALAPPDATA%\WebServer-\ with a NodeRemote* task.
+QUERIES RUN:  Q1 install-dir process | Q2 exe drop | Q3 task | Q4 task/MSI cmdline | Q5 Workers fetch |
+              Q6 Run-dialog paste | Q7 VBS | Q8 DNS from WebServer- | Q9 published domains |
+              Q10 fodhelper child | Q11 ms-settings key | Q12 higeleveltask | Q13 installer hash | Q14 node broad
+DO FIRST:     Q1, Q3 and Q10 over 7 days; then N1 sweep on dispatch hosts.
+DATA SOURCES: Process creation, scheduled task created, executable file written, DNS lookups with
+              process, registry value set (CrowdStrike, SentinelOne, Defender equivalents in section 5);
+              proxy and DNS logs (native)
+FINDINGS:     &lt;pending analyst execution&gt;
+GAPS:         main.js, .env and relay-cache file creation, the telemeter POST, the installer mutex and the
+              chain, DoH and gist content are outside endpoint telemetry. Relay hostnames and hashes for
+              main.js, the MSI and higeleveltask_x64.exe are not published.
+ACTIONS:      Promote Q1, Q2, Q9, Q10 to Custom IOA (Detect only). Nothing prevent. Hardening steps 1 to 5.
+OWNER:        HuntPack
+VERSION:      v0.1 (Draft) - 2026-12-01</pre></div>
+  </div>
+</div>
+<div class="section" id="s17">
+  <div class="section-hdr"><span class="snum">17</span><h2>Changelog</h2></div>
+  <div class="section-body">
+<div class="chg-entry"><span class="chg-ver">v0.1</span><span class="chg-date">2026-12-01</span><span>Initial HuntPack: 14 CQL queries, 7 native hunts, 4 IOA candidates (Detect only), tiered hardening, 5 deployable playbook steps with rollback, 2 source snapshots. All indicators ship as detect: each rests on a single vendor page.</span></div>
+  </div>
+</div>
+<div class="section" id="s18">
+  <div class="section-hdr"><span class="snum">18</span><h2>References</h2></div>
+  <div class="section-body">
+<table>
+<thead><tr><th>Tier</th><th>Source</th><th>Used for</th><th>Accessed</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><a href="https://any.run/cybersecurity-blog/us-logistics-cyber-threats-3-campaigns/">ANY.RUN: Fake FMCSA, DAT, and TIMOCOM Portals: 3 Cyberattacks Targeting US Logistics</a></td><td>All NodeRemote behavior, the IOC table and the sandbox link (snapshot 01)</td><td>2026-12-01</td></tr>
+<tr><td>1</td><td><a href="https://any.run/cybersecurity-blog/major-cyber-attacks-november-2026/">ANY.RUN: Major Cyber Attacks in November 2026</a></td><td>Recency: the roundup re-reports NodeRemote (snapshot 02)</td><td>2026-12-01</td></tr>
+<tr><td>Authority</td><td>MITRE ATT&amp;CK and mitigations M1017, M1026, M1031, M1032, M1038, M1042, M1049, M1052</td><td>Technique and mitigation mapping</td><td>2026-12-01</td></tr>
+<tr><td>Authority</td><td>Microsoft Defender ASR rules, Windows Script Host, AppLocker and UAC policy documentation; CIS Microsoft Windows Benchmark (UAC settings)</td><td>Hardening controls</td><td>2026-12-01</td></tr>
+</tbody></table><p style="margin-top:12px;font-size:11px;color:var(--text-muted);">HuntPack v0.1 (Draft) &middot; NodeRemote Freight-Broker Backdoor &middot; Generated 2026-12-01 &middot; Defensive use only. No exploit code. Contains no victim, company or environment-specific identifiers. Validate field names and event availability in your tenant before deploying.</p>
+  </div>
+</div>
+</div>
+<script>
+function toggleToc() {
+  document.body.classList.toggle('toc-collapsed');
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    document.body.classList.toggle('toc-shown');
+  }
+}
+function copyQuery(id, btn) {
+  var pre = document.getElementById(id);
+  var text = pre ? pre.innerText : '';
+  navigator.clipboard.writeText(text).then(function () {
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(function () { btn.textContent = 'Copy CQL'; btn.classList.remove('copied'); }, 2000);
+  }).catch(function () {
+    var ta = document.createElement('textarea'); ta.value = text;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(function () { btn.textContent = 'Copy CQL'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+function copyBlock(id, btn) {
+  var pre = document.getElementById(id);
+  var text = pre ? pre.innerText : '';
+  var label = btn.getAttribute('data-label') || 'Copy';
+  function done() { btn.textContent = 'Copied!'; btn.classList.add('copied'); setTimeout(function () { btn.textContent = label; btn.classList.remove('copied'); }, 2000); }
+  navigator.clipboard.writeText(text).then(done).catch(function () {
+    var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done();
+  });
+}
+function openFalcon(id) {
+  var region = document.getElementById('cloud-region').value;
+  var pre = document.getElementById(id);
+  if (!pre || !region) return;
+  // Send the query WITH its // comments. LogScale supports '//' line comments
+  // and its own docs show a query beginning with one, so the HUNT / MITRE /
+  // CONF / FP / TUNING header travels into the search editor with the query.
+  // That header is the tuning guidance -- stripping it meant the analyst pasted
+  // a bare query into Falcon and lost the FP discriminator at the exact moment
+  // they needed it. A '|' inside a comment is safe: '//' runs to end of line,
+  // which is what makes the vendor's own '| // comment' example work.
+  var query = pre.innerText.trim();
+  var url = region + '/investigate/search?repo=all&start=7d&end=&searchViewInteractions=NoXSA&timezone=UTC&query=' + encodeURIComponent(query);
+  window.open(url, '_blank');
+}
+var sections = document.querySelectorAll('.section');
+window.addEventListener('scroll', function () {
+  var scrollY = window.scrollY + 60;
+  sections.forEach(function (sec) {
+    if (scrollY >= sec.offsetTop) {
+      document.querySelectorAll('#sidebar nav a').forEach(function (a) { a.classList.remove('active'); });
+      var link = document.querySelector('#sidebar nav a[href="#' + sec.getAttribute('id') + '"]');
+      if (link) link.classList.add('active');
+    }
+  });
+});
+
+</script>
+</body>
+</html>
