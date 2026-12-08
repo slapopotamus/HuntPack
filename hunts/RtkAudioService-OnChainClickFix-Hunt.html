@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RtkAudioService and EtherHiding ClickFix (Windows and macOS): CrowdStrike CQL Threat-Hunt Queries | HuntPack</title>
+<meta name="description" content="Ready-to-run CrowdStrike LogScale (CQL) hunt queries for the Point Wild reported EtherHiding ClickFix campaign: RtkAudioService on Windows and a LaunchAgent backdoor on macOS. MITRE ATT&amp;CK mapping, IOCs, detection and hardening.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://slapopotamus.github.io/HuntPack/hunts/RtkAudioService-OnChainClickFix-Hunt.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="RtkAudioService and EtherHiding ClickFix (Windows and macOS): CrowdStrike CQL Threat-Hunt Queries | HuntPack">
+<meta property="og:description" content="Ready-to-run CrowdStrike LogScale (CQL) hunt queries for the Point Wild reported EtherHiding ClickFix campaign: RtkAudioService on Windows and a LaunchAgent backdoor on macOS. MITRE ATT&amp;CK mapping, IOCs, detection and hardening.">
+<meta property="og:url" content="https://slapopotamus.github.io/HuntPack/hunts/RtkAudioService-OnChainClickFix-Hunt.html">
+<meta name="twitter:card" content="summary">
+<style>
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface2: #21262d;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text-muted: #8b949e;
+  --accent: #ff9e64;                       /* THEME: swap per threat type */
+  --accent-dim: rgba(255,158,100,0.13);     /* THEME: same hue as --accent, ~0.13 alpha */
+  --red: #f85149; --yellow: #d29922; --green: #7ee787; --purple: #d2a8ff; --blue: #58a6ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6; }
+
+/* Fixed LEFT sidebar TOC */
+#sidebar { position: fixed; top: 0; left: 0; width: 210px; height: 100vh; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; z-index: 100; transition: transform 0.2s ease; }
+.sidebar-logo { padding: 14px 14px 12px; border-bottom: 1px solid var(--border); }
+.sidebar-logo .brand { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); font-weight: 700; }
+.sidebar-logo .pack-name { font-size: 12px; color: var(--text); font-weight: 600; margin-top: 3px; line-height: 1.3; }
+.sidebar-logo .version { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+#sidebar nav { padding: 8px 0; }
+#sidebar nav a { display: block; padding: 4px 14px 4px 16px; color: var(--text-muted); text-decoration: none; font-size: 11.5px; border-left: 2px solid transparent; transition: all 0.12s; }
+#sidebar nav a:hover, #sidebar nav a.active { color: var(--accent); background: var(--accent-dim); border-left-color: var(--accent); }
+#sidebar nav .nav-section { padding: 10px 14px 3px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: #444d56; font-weight: 700; }
+
+/* Show/hide toggle */
+#toc-toggle { position: fixed; top: 10px; left: 172px; z-index: 200; background: var(--surface2); color: var(--accent); border: 1px solid var(--accent); border-radius: 5px; padding: 4px 9px; font-size: 13px; line-height: 1; cursor: pointer; transition: left 0.2s ease; font-family: inherit; }
+#toc-toggle:hover { background: var(--accent-dim); }
+#main { margin-left: 210px; padding: 24px 28px 80px; max-width: 1060px; transition: margin-left 0.2s ease; }
+body.toc-collapsed #sidebar { transform: translateX(-100%); }
+body.toc-collapsed #main { margin-left: 0; }
+body.toc-collapsed #toc-toggle { left: 10px; }
+@media (max-width: 768px) { #sidebar { transform: translateX(-100%); } #main { margin-left: 0; } #toc-toggle { left: 10px; } body.toc-shown #sidebar { transform: translateX(0); } }
+
+/* Header */
+.hp-header { background: linear-gradient(140deg, #2a1808 0%, var(--surface) 60%); border: 1px solid var(--accent); border-radius: 8px; padding: 22px 24px; margin-bottom: 24px; } /* THEME: tint the gradient start toward --accent */
+.hp-header h1 { font-size: 20px; color: var(--accent); font-weight: 700; letter-spacing: -0.01em; }
+.hp-header .subtitle { font-size: 12px; color: var(--text-muted); margin-top: 3px; margin-bottom: 14px; }
+.meta-grid { display: flex; flex-wrap: wrap; gap: 18px; }
+.meta-item .mk { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.meta-item .mv { font-size: 12px; color: var(--text); font-weight: 600; }
+
+/* Sections */
+.section { margin-bottom: 28px; scroll-margin-top: 16px; }
+.section-hdr { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px 6px 0 0; }
+.section-hdr h2 { font-size: 13px; font-weight: 600; color: var(--text); }
+.snum { font-size: 10px; color: var(--accent); font-weight: 700; background: var(--accent-dim); padding: 1px 6px; border-radius: 3px; }
+.section-body { background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 6px 6px; padding: 16px; }
+
+/* Tables + badges */
+/* display:block + overflow-x makes a wide table scroll INSIDE its own box.
+   Without it a wide table pushes the whole document into horizontal scroll:
+   measured on a live pack, an 891px table in an 810px viewport gave the page a
+   1146px scroll width. With it the page stays at 810 and the table's full 891px
+   is still reachable by scrolling the table itself, so no column is lost. */
+table { width: 100%; border-collapse: collapse; font-size: 12px; display: block; overflow-x: auto; max-width: 100%; }
+th { background: var(--surface2); color: var(--text-muted); text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.06em; padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+.badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.b-high { background: rgba(248,81,73,0.18); color: #f85149; }
+.b-med { background: rgba(210,153,34,0.18); color: #d29922; }
+.b-low { background: rgba(126,231,135,0.18); color: #7ee787; }
+.b-crit { background: rgba(248,81,73,0.28); color: #ff7b72; border: 1px solid #f85149; }
+.b-info { background: rgba(88,166,255,0.15); color: #58a6ff; }
+.b-purple { background: rgba(210,168,255,0.15); color: #d2a8ff; }
+
+/* Query cards + cloud selector (CQL section) */
+.cloud-sel { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 12px; background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; font-size: 11px; margin-bottom: 14px; }
+.cloud-sel label { color: var(--text-muted); }
+.cloud-hint { color: var(--text-muted); flex: 1 1 240px; min-width: 0; }
+.cloud-sel select { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer; font-family: inherit; }
+.query-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 14px; overflow: hidden; }
+.qc-header { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--accent-dim); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
+.qc-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.qc-badges { display: flex; gap: 5px; flex-wrap: wrap; }
+.qc-actions { display: flex; gap: 6px; }
+.qc-actions button { padding: 3px 9px; border-radius: 4px; font-size: 10.5px; font-weight: 600; cursor: pointer; border: 1px solid; transition: all 0.12s; font-family: inherit; }
+.btn-copy { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+.btn-copy.copied { background: rgba(126,231,135,0.18); color: #7ee787; border-color: #7ee787; }
+.btn-falcon { background: rgba(88,166,255,0.1); color: #58a6ff; border-color: rgba(88,166,255,0.5); }
+.btn-falcon:hover { background: rgba(88,166,255,0.22); }
+.qc-body { padding: 12px; }
+pre.cql { background: #010409; border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; font-family: 'Cascadia Code','Fira Code','Consolas',monospace; font-size: 11px; line-height: 1.55; overflow-x: auto; color: #e6edf3; }
+.cm { color: #8b949e; font-style: italic; }
+pre.code { background: #010409; border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; font-family: 'Cascadia Code','Consolas',monospace; font-size: 11px; line-height: 1.5; overflow-x: auto; color: #e6edf3; margin: 6px 0; white-space: pre; }
+
+/* IOC quick-copy grid, hardening tiers, callouts, changelog */
+.ioc-grab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 10px 0 18px; }
+.ioc-grab { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+.ioc-grab .igh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.tier-blk { border: 1px solid var(--border); border-radius: 6px; padding: 11px 13px; margin-bottom: 10px; background: var(--surface2); }
+.tier-imm { border-left: 3px solid #f85149; } .tier-near { border-left: 3px solid #d29922; } .tier-strat { border-left: 3px solid #58a6ff; }
+.tier-lbl { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 5px; }
+.tier-imm .tier-lbl { color: #f85149; } .tier-near .tier-lbl { color: #d29922; } .tier-strat .tier-lbl { color: #58a6ff; }
+.callout { display: block; padding: 9px 12px; border-radius: 5px; margin: 8px 0; font-size: 12px; line-height: 1.5; }
+.callout-warn { background: rgba(210,153,34,0.1); border: 1px solid rgba(210,153,34,0.35); color: #d29922; }
+.callout-info { background: rgba(88,166,255,0.09); border: 1px solid rgba(88,166,255,0.3); color: #58a6ff; }
+.callout-danger { background: rgba(248,81,73,0.09); border: 1px solid rgba(248,81,73,0.3); color: #f85149; }
+.chg-entry { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.chg-ver { color: var(--accent); min-width: 40px; font-weight: 700; } .chg-date { color: var(--text-muted); min-width: 88px; }
+p { margin-bottom: 7px; font-size: 13px; } ul, ol { padding-left: 18px; margin: 6px 0; } li { font-size: 12.5px; margin-bottom: 3px; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+h3 { font-size: 12.5px; font-weight: 700; margin: 13px 0 7px; color: var(--text); } h4 { font-size: 12px; font-weight: 600; margin: 9px 0 5px; color: var(--text-muted); }
+code { background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; font-family: 'Cascadia Code','Consolas',monospace; font-size: 11px; color: var(--accent); }
+
+.ticket { border-left: 3px solid var(--accent); padding-left: 10px; }
+.igt { font-size: 12px; font-weight: 700; color: var(--text); } .igc { font-size: 10px; color: var(--text-muted); }
+#sidebar{scrollbar-width:none}#sidebar::-webkit-scrollbar{display:none}
+
+</style>
+</head>
+<body>
+<button id="toc-toggle" onclick="toggleToc()" title="Show / hide table of contents" aria-label="Show or hide table of contents">&#9776;</button>
+
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand"><a href="https://slapopotamus.github.io/HuntPack/" style="color:inherit;text-decoration:none" title="HuntPack library home">HUNTPACK</a></div>
+    <div class="pack-name">RtkAudioService / EtherHiding ClickFix</div>
+    <div class="version">v0.1 &middot; 2026-12-08</div>
+  </div>
+  <nav>
+    <div class="nav-section">Overview</div>
+    <a href="#s1">1 &middot; Executive Summary</a>
+    <a href="#s2">2 &middot; Source Review</a>
+    <a href="#s3">3 &middot; Hunt Brief &amp; Chain</a>
+    <a href="#s4">4 &middot; IOC Table</a>
+    <a href="#s5">5 &middot; Affected Surface</a>
+    <a href="#s6">6 &middot; ATT&amp;CK Mapping</a>
+    <div class="nav-section">Detection</div>
+    <a href="#s7">7 &middot; Native Hunts</a>
+    <a href="#s8">8 &middot; CQL Queries</a>
+    <a href="#s9">9 &middot; Custom IOA Recs</a>
+    <a href="#s10">10 &middot; IOC Appendix</a>
+    <a href="#s11">11 &middot; Validation Gates</a>
+    <div class="nav-section">Response</div>
+    <a href="#s12">12 &middot; Hardening</a>
+    <a href="#s13">13 &middot; Playbooks</a>
+    <a href="#s14">14 &middot; Containment</a>
+    <div class="nav-section">Meta</div>
+    <a href="#s15">15 &middot; Coverage Map</a>
+    <a href="#s16">16 &middot; Hunt Ticket</a>
+    <a href="#s17">17 &middot; Changelog</a>
+    <a href="#s18">18 &middot; References</a>
+  </nav>
+</nav>
+
+<div id="main">
+  <div class="hp-header">
+    <h1>RtkAudioService and macOS LaunchAgent Backdoor via EtherHiding ClickFix</h1>
+    <div class="subtitle">Fake reCAPTCHA on compromised legitimate sites, lure and C2 read from blockchain smart contracts (Point Wild report, 2026-12-02)</div>
+    <div class="meta-grid">
+      <div class="meta-item"><div class="mk">Threat</div><div class="mv">RtkAudioService (Windows) and unnamed macOS backdoor</div></div>
+      <div class="meta-item"><div class="mk">Severity</div><div class="mv"><span class="badge b-high">HIGH</span></div></div>
+      <div class="meta-item"><div class="mk">Type</div><div class="mv">Infostealer and backdoor delivered by ClickFix</div></div>
+      <div class="meta-item"><div class="mk">Access</div><div class="mv">User execution (clipboard paste into PowerShell or Terminal)</div></div>
+      <div class="meta-item"><div class="mk">Version</div><div class="mv">v0.1 &middot; 2026-12-08</div></div>
+      <div class="meta-item"><div class="mk">Author</div><div class="mv">HuntPack</div></div>
+      <div class="meta-item"><div class="mk">Confidence</div><div class="mv">Medium-high (one primary report plus press corroboration); infrastructure perishable</div></div>
+    </div>
+  </div>
+<div class="section" id="s1">
+  <div class="section-hdr"><span class="snum">01</span><h2>Executive Summary</h2></div>
+  <div class="section-body">
+<p>Point Wild's Lat61 team (report dated 2026-12-02) describes an active ClickFix campaign that injects a small loader into compromised, legitimate websites. The loader reads its lure from smart contracts on the BNB Smart Chain testnet on every page load, a technique the report calls EtherHiding. One contract routes visitors by operating system, and automated scanners are turned away. A real visitor sees a fake Google reCAPTCHA check, and the page tells them to paste a command into PowerShell (Windows) or Terminal (macOS). Cyber Security News (2026-12-03) corroborates the report and reproduces its indicator list.</p>
+<p>On Windows the command starts a fileless chain of obfuscated PowerShell stages that ends in shellcode injected into MicrosoftEdgeUpdate.exe, delivering RtkAudioService, an infostealer posing as a Realtek audio service. It targets saved passwords, cookies and history across roughly 66 browser products, plus crypto-wallet data, Steam sessions and Cursor editor tokens. On macOS the command installs a LaunchAgent backdoor that reads its C2 from a Polygon smart contract and shows a fake System Settings dialog to capture the user's password.</p>
+<p>The attacker objective is credential and session theft on Windows, and persistent remote control plus password capture on macOS. Because the operator changes lure URLs and the macOS C2 with single blockchain transactions, URL and domain blocking decays quickly. The durable defensive angles are behavioral: PowerShell parentage and obfuscation idioms, Edge Update masquerade, credential-store access by the wrong process, and a LaunchAgent that pipes base64 into osascript.</p>
+<p>This pack ships 16 Falcon queries covering both platforms, 10 importable indicators, every one of them at detect and tiered hardening.</p>
+<div class="callout callout-danger"><strong>Defender priority:</strong> run Q3, Q4, Q5, Q13 and Q15 first (low false-positive behaviors and campaign-owned domains). Treat any hit as full credential and session exposure: rotate from a clean device and revoke browser, code-host and Cursor sessions, not just passwords.</div>
+  </div>
+</div>
+<div class="section" id="s2">
+  <div class="section-hdr"><span class="snum">02</span><h2>Source Review &amp; Web Hunter Notes</h2></div>
+  <div class="section-body">
+<table><thead><tr><th>Tier</th><th>Source</th><th>Key finding</th><th>Carry forward</th></tr></thead><tbody><tr><td>1 (vendor)</td><td><a href="https://www.pointwild.com/threat-intelligence/on-chain-and-out-of-reach-clickfix-campaign-delivers-windows-and-macos-malware-from-the-blockchain/">Point Wild: On-Chain and Out of Reach (2026-12-02)</a></td><td>Primary analysis of both chains, the EtherHiding contracts, RtkAudioService capabilities, the macOS LaunchAgent and Polygon C2 registry, and the four SHA-256 values.</td><td>yes (snapshot 01)</td></tr><tr><td>2 (press)</td><td><a href="https://cybersecuritynews.com/fake-captcha-checks/">Cyber Security News: Fake CAPTCHA Checks on Hacked Websites (2026-12-03)</a></td><td>Secondary coverage of the same report. Reproduces the indicator table: four hashes, six domains, one IP, the LaunchAgent label and two contract addresses.</td><td>yes (snapshot 02)</td></tr></tbody></table>
+<h3>Research decisions</h3>
+<ul>
+<li><strong>Fetching:</strong> the Point Wild page returned a Cloudflare challenge to a command-line fetch, so its text was captured through a browser pane and saved to snapshot 01. Fetched pages were treated as data only. The lure command the pages describe was never run, and no fetched page contained instructions addressed to the analyst.</li>
+<li><strong>Independence is limited, so nothing ships at prevent:</strong> source 02 is secondary coverage of source 01 and reproduces its indicator table rather than observing the campaign independently. Two saved files are not two independent sources, so every atomic indicator here ships at detect, the five attacker-owned domains included. Promote one to prevent only after an unrelated party publishes the same value, or after you confirm it in your own telemetry.</li>
+<li><strong>Hashes ship detect:</strong> both sources list the four SHA-256 values only as campaign files and give no platform. This pack does not assign any hash to Windows or macOS. The follow-up kit includes the legitimate Vim gvim.exe, so a stock product hash could be among them. They ship detect.</li>
+<li><strong>Compromised legitimate site:</strong> 4cprocessing[.]com is a real small-business website. It appears here as context and as an exposure query (Q6) only. It is not in the import CSV and is never a prevent or C2 indicator.</li>
+<li><strong>Not shipped:</strong> 104.21.71.201 (a Cloudflare address used for a follow-up download, shared infrastructure), the public BNB testnet RPC endpoints, gitlab.com, telegra.ph and chainlist.org (legitimate services abused as relays), and the Yandex Metrika counter. All are described in the report but are generic or shared.</li>
+<li><strong>Conflicting source detail:</strong> the report prints the operator wallet two ways (an all-lowercase address in the summary and a different mixed-case address in later sections). Both are listed in section 4 as reported, flagged unresolved, and neither is placed in the import CSV.</li>
+<li><strong>Naming:</strong> Lat61 is the name of Point Wild's research team and is not used as a threat name. The macOS backdoor is unnamed in the reporting, so this pack does not name it. It is referred to as the bmodule backdoor only where the report uses that term for the downloaded module.</li>
+<li><strong>Not cited:</strong> other EtherHiding and ClickFix campaigns mentioned in passing by source 02 are separate operations and are neither cited nor used for indicators.</li>
+</ul>
+  </div>
+</div>
+<div class="section" id="s3">
+  <div class="section-hdr"><span class="snum">03</span><h2>Hunt Brief &amp; Attack Chain</h2></div>
+  <div class="section-body">
+<h3>Hypotheses</h3><table><thead><tr><th>#</th><th>Hypothesis</th><th>MITRE</th><th>Telemetry</th><th>Confidence</th></tr></thead><tbody><tr><td>H1</td><td>A visitor of a compromised site pastes a command that starts a download-and-run PowerShell chain (Windows).</td><td>T1204.004, T1059.001</td><td>Process creation with command line and parent</td><td>medium</td></tr><tr><td>H2</td><td>Stage 1 hands off to a hidden 32-bit PowerShell using wildcard cmdlet resolution and a per-victim subdomain URL.</td><td>T1027, T1059.001, T1105</td><td>Process creation with command line</td><td>high</td></tr><tr><td>H3</td><td>Shellcode is injected into MicrosoftEdgeUpdate.exe (or SysWOW64 rundll32.exe), so a script host is its parent.</td><td>T1055.004, T1036.005</td><td>Process creation with parent and image path</td><td>medium</td></tr><tr><td>H4</td><td>RtkAudioService resolves its C2 over DoH and falls back to a Telegraph dead-drop address.</td><td>T1071.001, T1102.001, T1568</td><td>Outbound network connection, DNS lookup</td><td>medium</td></tr><tr><td>H5</td><td>A follow-up kit sideloads vim64.dll through gvim.exe from a random AppData folder and loads IOMap drivers.</td><td>T1574.002, T1068</td><td>Executable file written, process creation</td><td>medium</td></tr><tr><td>H6</td><td>An injection or sideload host reads browser and Cursor credential stores.</td><td>T1555.003, T1539, T1552.001</td><td>File open of protected paths (policy dependent)</td><td>medium</td></tr><tr><td>H7</td><td>A Mac user pastes a curl-to-bash command whose reply is a base64 osascript dropper.</td><td>T1204.004, T1059.004, T1059.002</td><td>Process creation with command line (macOS)</td><td>medium</td></tr><tr><td>H8</td><td>The dropper installs an Apple-named LaunchAgent that restarts a base64-decoding osascript loader, resolves the C2 from a Polygon contract, and shows a fake password prompt.</td><td>T1543.001, T1036.005, T1056.002</td><td>Process creation, file open (macOS)</td><td>high</td></tr></tbody></table><h3>Attack chain</h3><table><thead><tr><th>Step</th><th>Platform</th><th>Behavior</th><th>Telemetry</th><th>Hunt angle</th></tr></thead><tbody><tr><td>1</td><td>Both</td><td>Injected script on a compromised site fetches a lure from BNB testnet contracts; fake reCAPTCHA copies a command to the clipboard.</td><td>Web proxy and DNS (outside endpoint telemetry for the contract call)</td><td>Q6 exposure; native hunts N4, N6</td></tr><tr><td>2</td><td>Windows</td><td>Pasted <code>IRM gitlab[.]com/&lt;account&gt;/... | IEX</code> runs in the open PowerShell session.</td><td>In-session only; script block logs</td><td>N1, N2 (gap in endpoint command-line telemetry)</td></tr><tr><td>3</td><td>Windows</td><td>Hidden 32-bit PowerShell with -NoProfile -ExecutionPolicy Bypass fetches the per-victim ae-inst stage (about 6 MB, XOR key AMSI_RESULT_NOT_DETECTED).</td><td>Process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents)</td><td>Q2, Q3, Q5</td></tr><tr><td>4</td><td>Windows</td><td>APC shellcode injection into suspended MicrosoftEdgeUpdate.exe, fallback SysWOW64 rundll32.exe; PE loaded in memory.</td><td>Process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents)</td><td>Q4</td></tr><tr><td>5</td><td>Windows</td><td>RtkAudioService resolves build[.]ultranetqwm[.]cc over DoH, falls back to the dead-drop address, steals browser, wallet, Steam and Cursor data.</td><td>Outbound network connection (CrowdStrike: NetworkConnectIP4. SentinelOne: IP Connect. Defender: DeviceNetworkEvents); File open or read of a protected path (CrowdStrike: FileOpenInfo, policy dependent. SentinelOne: File Read, where enabled. Defender: DeviceFileEvents, partial)</td><td>Q7, Q8, Q11</td></tr><tr><td>6</td><td>Windows</td><td>Follow-up kit extracted to a random folder under AppData\Roaming: gvim.exe, vim64.dll, KbdAccentPicker.wav, IOMap drivers, supporting DLLs; smartscreen.exe injected.</td><td>Executable file written (CrowdStrike: PeFileWritten, NewExecutableWritten. SentinelOne: File Creation. Defender: DeviceFileEvents)</td><td>Q9, Q10</td></tr><tr><td>7</td><td>macOS</td><td>Pasted curl | bash returns an osascript base64 dropper that runs in memory.</td><td>Process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents) (macOS)</td><td>Q12</td></tr><tr><td>8</td><td>macOS</td><td>LaunchAgent com.Apple.pmtclmnidslogzzw (RunAtLoad, KeepAlive) runs bash decoding base64 into osascript each login.</td><td>Process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents) (macOS)</td><td>Q13, Q14</td></tr><tr><td>9</td><td>macOS</td><td>Loader reads the C2 from a Polygon contract, POSTs the txid and bmodule keyword, backdoor shows a fake System Settings prompt and resets privacy permissions.</td><td>Process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents) (macOS)</td><td>Q15, Q16, Q5</td></tr></tbody></table>
+  </div>
+</div>
+<div class="section" id="s4">
+  <div class="section-hdr"><span class="snum">04</span><h2>Consolidated IOC Table</h2></div>
+  <div class="section-body">
+<p>Atomic indicators importable to Falcon are in section 10. Every row below traces to snapshot 01 (Point Wild), snapshot 02 (Cyber Security News) or both. Defanged as the sources print them.</p><table><thead><tr><th>Type</th><th>Value</th><th>Confidence</th><th>Action</th><th>Context</th><th>Sources</th></tr></thead><tbody><tr><td>SHA-256</td><td><code>216a6676473205986a9c57f943ea39ad8647fa80a0b2b86246448453f68fda73</code></td><td>medium</td><td>detect</td><td>Campaign file; platform not stated; may include a stock product file</td><td>01, 02</td></tr><tr><td>SHA-256</td><td><code>49567f01dc09c25992fe2475bb3428663fcb5c898c6f8d46b35ac1006ffc2114</code></td><td>medium</td><td>detect</td><td>Campaign file; platform not stated</td><td>01, 02</td></tr><tr><td>SHA-256</td><td><code>bd59d06e747789f766e8231f172813ee866a107cb3ec1b493239bf518aa3fb5b</code></td><td>medium</td><td>detect</td><td>Campaign file; platform not stated</td><td>01, 02</td></tr><tr><td>SHA-256</td><td><code>efcb64b8d09efaaecc58aed1359499ef15ad25e70b5abc83d60207ee56d7cfcb</code></td><td>medium</td><td>detect</td><td>Campaign file; platform not stated</td><td>01, 02</td></tr><tr><td>Domain</td><td>backbonedvariety[.]skin</td><td>high</td><td>detect</td><td>Windows stage delivery (per-victim subdomain, /ae-inst)</td><td>01, 02</td></tr><tr><td>Domain</td><td>build[.]ultranetqwm[.]cc</td><td>high</td><td>detect</td><td>RtkAudioService primary C2, resolved over DoH</td><td>01, 02</td></tr><tr><td>Domain</td><td>ceomutual[.]com[.]mx</td><td>high</td><td>detect</td><td>macOS ClickFix delivery, earlier lure build</td><td>01, 02</td></tr><tr><td>Domain</td><td>nowfromhome[.]com</td><td>high</td><td>detect</td><td>macOS ClickFix delivery, current lure build</td><td>01, 02</td></tr><tr><td>Domain</td><td>bigstake[.]club</td><td>high</td><td>detect</td><td>macOS C2 returned by the Polygon contract at analysis time; operator can change it</td><td>01, 02</td></tr><tr><td>IPv4</td><td>212.87.222[.]10</td><td>medium</td><td>detect</td><td>Windows fallback decoded from the Telegraph dead drop on 2026-11-24; perishable</td><td>01, 02</td></tr><tr><td>Domain (context)</td><td>4cprocessing[.]com</td><td>n/a</td><td>hunt (Q6)</td><td>Compromised legitimate small-business site. Exposure lead only, never block or treat as C2</td><td>01, 02</td></tr><tr><td>LaunchAgent label</td><td>com.Apple.pmtclmnidslogzzw</td><td>high</td><td>detect (Q13)</td><td>macOS persistence label, Apple-style name</td><td>01, 02</td></tr><tr><td>Campaign ID</td><td>txid=11e49817e35c8695d329a0eb47dc6aef</td><td>medium</td><td>detect (Q15)</td><td>Fixed campaign identifier POSTed with bmodule</td><td>01</td></tr><tr><td>Contract (BNB testnet)</td><td>0xE75744C53eC0914fE9bE92847019D3d7122B6b77</td><td>high</td><td>pivot</td><td>Initial loader contract; on-chain, not enforceable on an endpoint</td><td>01, 02</td></tr><tr><td>Contract (BNB testnet)</td><td>0x4a0e8aC014cafcb0AfF9E90F68D6C0E0c031360d</td><td>medium</td><td>pivot</td><td>Windows lure contract</td><td>01</td></tr><tr><td>Contract (BNB testnet)</td><td>0x0f14777C78d402BED55a67A6eB55Dc87Cc0B050a</td><td>medium</td><td>pivot</td><td>macOS lure contract</td><td>01</td></tr><tr><td>Contract (Polygon)</td><td>0x3445fb8df432320251f611e691fe6b0c6664c960</td><td>high</td><td>pivot</td><td>macOS C2 registry (getter selector 0x2686ecea)</td><td>01, 02</td></tr><tr><td>Wallet</td><td>0xd71ba6b385fd462d267501f23dfcd95d18505290 and 0xd71f4cdC84420d2bd07F50787B4F998b4c2d5290</td><td>low</td><td>pivot</td><td>Operator wallet printed two different ways in the report; unresolved, verify on a block explorer before use</td><td>01</td></tr><tr><td>Wallet</td><td>0x520b6Bfa0e9B94Ff2f2BA13B30387d8306d5922a</td><td>medium</td><td>pivot</td><td>Deployer of the Polygon registry contract</td><td>01</td></tr><tr><td>Path</td><td>%APPDATA%\fbc6b7873563\</td><td>medium</td><td>hunt (Q9, Q10)</td><td>Follow-up kit folder observed once; may differ per build</td><td>01</td></tr><tr><td>File names</td><td>RtkAudioService.bin, vim64.dll, KbdAccentPicker.wav, IOMap.sys, IOMap64.sys, NLog.dll, psuser.dll, psuser_64.dll</td><td>medium</td><td>hunt (Q10)</td><td>Stealer and sideload kit names; gvim.exe is the legitimate Vim editor and is not an indicator on its own</td><td>01</td></tr><tr><td>URL path</td><td>gitlab[.]com/cc4b6f224188/...</td><td>medium</td><td>hunt (Q3)</td><td>GitLab account used for stage 1; project paths change</td><td>01</td></tr><tr><td>URL</td><td>telegra[.]ph/Cryptocurrency-and-Scams-11-13</td><td>medium</td><td>hunt</td><td>Windows fallback dead drop; legitimate publishing service</td><td>01</td></tr></tbody></table>
+  </div>
+</div>
+<div class="section" id="s5">
+  <div class="section-hdr"><span class="snum">05</span><h2>Affected Surface &amp; Telemetry Matrix</h2></div>
+  <div class="section-body">
+<table><thead><tr><th>Surface</th><th>Telemetry</th><th>Priority</th><th>Gap</th></tr></thead><tbody><tr><td>Windows endpoints (browsing users, developers using Cursor)</td><td>Process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents); DNS lookup with requesting process (CrowdStrike: DnsRequest. SentinelOne: DNS Resolved. Defender: DeviceEvents, DnsQueryResponse); Outbound network connection (CrowdStrike: NetworkConnectIP4. SentinelOne: IP Connect. Defender: DeviceNetworkEvents); Executable file written (CrowdStrike: PeFileWritten, NewExecutableWritten. SentinelOne: File Creation. Defender: DeviceFileEvents)</td><td>High</td><td>The pasted command runs inside an open PowerShell session, so it is outside endpoint command-line telemetry; use script block logging (N1)</td></tr><tr><td>Windows credential stores</td><td>File open or read of a protected path (CrowdStrike: FileOpenInfo, policy dependent. SentinelOne: File Read, where enabled. Defender: DeviceFileEvents, partial)</td><td>High</td><td>Policy dependent; enabling fleet-wide file-open telemetry is costly</td></tr><tr><td>macOS endpoints</td><td>Process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents) (macOS)</td><td>High</td><td>The AppleScript stages run in memory via osascript stdin, so the command line may not carry the script body</td></tr><tr><td>macOS LaunchAgents</td><td>File open or read of a protected path (CrowdStrike: FileOpenInfo, policy dependent. SentinelOne: File Read, where enabled. Defender: DeviceFileEvents, partial) (macOS)</td><td>Medium</td><td>The sources name the label but not the plist path</td></tr><tr><td>Web proxy and DNS resolver</td><td>Proxy and DNS logs: eth_call POSTs to public BNB testnet RPC nodes from non-crypto users; lookups for campaign domains</td><td>High</td><td>Outside endpoint telemetry. RtkAudioService resolves its own C2 via DoH, so resolver logs miss it</td></tr><tr><td>Compromised website (victim organizations)</td><td>Web server file integrity and page source</td><td>Medium</td><td>Outside endpoint telemetry; operators of affected sites need to check page headers for an injected data: URI script</td></tr></tbody></table>
+  </div>
+</div>
+<div class="section" id="s6">
+  <div class="section-hdr"><span class="snum">06</span><h2>ATT&amp;CK Mapping</h2></div>
+  <div class="section-body">
+<table><thead><tr><th>Tactic</th><th>Technique</th><th>Behavior</th><th>Query or control</th></tr></thead><tbody><tr><td>Initial Access</td><td>T1189 Drive-by Compromise</td><td>Injected script on legitimate websites</td><td>Q6, N4, N6</td></tr><tr><td>Execution</td><td>T1204.004 Malicious Copy and Paste</td><td>Fake reCAPTCHA copies a command, victim pastes into PowerShell or Terminal</td><td>Q1, Q12, M1017</td></tr><tr><td>Execution</td><td>T1059.001 PowerShell</td><td>Obfuscated multi-stage loaders, wildcard cmdlet resolution</td><td>Q1, Q2, Q3</td></tr><tr><td>Execution</td><td>T1059.002 AppleScript / T1059.004 Unix Shell</td><td>osascript dropper and loader</td><td>Q12, Q13, Q15</td></tr><tr><td>Defense Evasion</td><td>T1027 Obfuscated Files or Information</td><td>Junk code, XOR with AMSI_RESULT_NOT_DETECTED, base64, encrypted strings</td><td>Q2, Q3, Q12</td></tr><tr><td>Defense Evasion</td><td>T1055.004 Asynchronous Procedure Call</td><td>APC injection into MicrosoftEdgeUpdate.exe</td><td>Q4</td></tr><tr><td>Defense Evasion</td><td>T1036.005 Match Legitimate Name or Location</td><td>Edge Update host, Realtek service name, com.Apple label</td><td>Q4, Q13, Q14</td></tr><tr><td>Defense Evasion</td><td>T1574.002 DLL Side-Loading</td><td>gvim.exe loads vim64.dll</td><td>Q9, Q10</td></tr><tr><td>Persistence</td><td>T1543.001 Launch Agent</td><td>LaunchAgent with RunAtLoad and KeepAlive</td><td>Q13, Q14</td></tr><tr><td>Credential Access</td><td>T1555.003 Credentials from Web Browsers; T1539 Steal Web Session Cookie</td><td>Passwords, cookies and history from roughly 66 browsers</td><td>Q11</td></tr><tr><td>Credential Access</td><td>T1056.002 GUI Input Capture</td><td>Fake System Settings password window</td><td>Q16</td></tr><tr><td>Command and Control</td><td>T1102.001 Dead Drop Resolver; T1071.001 Web Protocols; T1568 Dynamic Resolution</td><td>Telegraph dead drop, DoH, on-chain C2 registry</td><td>Q5, Q7, Q8, Q15</td></tr><tr><td>Resource Development</td><td>T1583.001 Domains; T1584 Compromise Infrastructure</td><td>Operator domains, hijacked websites, blockchain contracts</td><td>Q5, Q6</td></tr></tbody></table>
+  </div>
+</div>
+<div class="section" id="s7">
+  <div class="section-hdr"><span class="snum">07</span><h2>Native Audit-Log Hunts</h2></div>
+  <div class="section-body">
+<table><thead><tr><th>#</th><th>Hunt</th><th>Where</th><th>What to look for</th></tr></thead><tbody><tr><td>N1</td><td>PowerShell script block and transcript logs</td><td>Windows event log 4104, ConsoleHost_history.txt</td><td>gcm ir*m, gcm i*x, AMSI_RESULT_NOT_DETECTED, /ae-inst, gitlab.com/cc4b6f224188, a pasted IRM ... | IEX line</td></tr><tr><td>N2</td><td>Process creation with command line (Sysmon event 1 or Security 4688)</td><td>Windows</td><td>Hidden SysWOW64 PowerShell with -NoProfile -ExecutionPolicy Bypass whose parent is PowerShell</td></tr><tr><td>N3</td><td>Telegraph dead-drop fetches</td><td>Proxy or DNS logs</td><td>Requests to telegra.ph/Cryptocurrency-and-Scams-11-13 from non-browser clients</td></tr><tr><td>N4</td><td>Blockchain RPC from ordinary users</td><td>Proxy and DNS logs</td><td>eth_call POSTs and lookups for the public BSC testnet RPC hosts named in the report, from users with no crypto or web3 role</td></tr><tr><td>N5</td><td>macOS LaunchAgents audit</td><td>macOS: <code>ls -la ~/Library/LaunchAgents /Library/LaunchAgents</code>, <code>launchctl list</code></td><td>Apple-style names that Apple does not ship, com.Apple.pmtclmnidslogzzw, plists with RunAtLoad and KeepAlive that pipe base64 into osascript</td></tr><tr><td>N6</td><td>Compromised-site check (site owners)</td><td>Web server and CMS</td><td>An injected script tag at the end of the head element using a base64 data:text/javascript URI; unexpected file changes in the CMS template</td></tr><tr><td>N7</td><td>Browser history</td><td>Endpoint or proxy</td><td>Visits to 4cprocessing[.]com in the exposure window, followed by PowerShell or Terminal activity within minutes</td></tr></tbody></table>
+  </div>
+</div>
+<div class="section" id="s8">
+  <div class="section-hdr"><span class="snum">08</span><h2>CrowdStrike LogScale CQL Hunt Queries</h2></div>
+  <div class="section-body">
+<div class="cloud-sel">
+      <label for="cloud-region">Falcon cloud (drives "Open in Falcon"):</label>
+      <select id="cloud-region">
+        <option value="https://falcon.crowdstrike.com">US-1</option>
+        <option value="https://falcon.us-2.crowdstrike.com">US-2</option>
+        <option value="https://falcon.eu-1.crowdstrike.com">EU-1</option>
+        <option value="https://falcon.laggar.gcw.crowdstrike.com">US-GOV-1</option>
+        <option value="https://falcon.us-gov-2.crowdstrike.mil">US-GOV-2</option>
+      </select>
+      <span class="cloud-hint">Pick your tenant's cloud first: every "Open in Falcon" button below uses this selection.</span>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q1 &middot; PowerShell started by a browser with an encoded or download-and-run command line</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql1',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql1')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> A browser process that directly spawns PowerShell with an encoded command or a download/execute verb. This is the Windows side of the ClickFix clipboard lure when the paste path goes through a protocol handler or a browser-launched shell. <strong>FP:</strong> web admin consoles and installer pages that launch PowerShell through a registered protocol handler. Exclude your internal installer host.</p>
+<pre class="cql" id="cql1"><span class="cm">// HUNT: PowerShell launched by a browser with an encoded or download-and-run command line</span>
+<span class="cm">// MITRE: T1204.004, T1059.001, T1027</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low | REQUIRES: process creation with command line and parent name</span>
+<span class="cm">// LOOKBACK: 7d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: web consoles and installer pages that start PowerShell through a protocol handler</span>
+<span class="cm">// TUNING: exclude your internal installer host, e.g. | CommandLine!=/internal-host\.example\.com/i</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Win
+| FileName=/^(powershell|pwsh)(\.exe)?$/i
+| ParentBaseFileName=/^(chrome|msedge|firefox|brave|opera|vivaldi|iexplore)(\.exe)?$/i
+| CommandLine=/(\s-e(nc(odedcommand)?)?\s|frombase64string|downloadstring|downloadfile|invoke-webrequest|invoke-restmethod|\biwr\b|\birm\b|\biex\b|invoke-expression|net\.webclient)/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine, SHA256HashData])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q2 &middot; Hidden 32-bit PowerShell spawned by PowerShell with Bypass and NoProfile (stage 1 hand-off)</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql2',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql2')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Point Wild describes the GitLab-hosted stage 1 script starting a hidden 32-bit PowerShell from SysWOW64 with -NoProfile -ExecutionPolicy Bypass. This looks for that parent, image path and flag combination. <strong>FP:</strong> admin and packaging scripts that deliberately launch 32-bit PowerShell with Bypass. Baseline for a week and exclude known parent scripts.</p>
+<pre class="cql" id="cql2"><span class="cm">// HUNT: SysWOW64 PowerShell started by PowerShell with -NoProfile and -ExecutionPolicy Bypass</span>
+<span class="cm">// MITRE: T1059.001, T1027, T1105</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low | REQUIRES: process creation with image path, command line and parent name</span>
+<span class="cm">// LOOKBACK: 7d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: admin or deployment scripts that start 32-bit PowerShell on purpose</span>
+<span class="cm">// TUNING: exclude known deployment tooling by parent command line, e.g. | ParentCommandLine!=/internal-deploy\.ps1/i</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Win
+| ImageFileName=/\\SysWOW64\\WindowsPowerShell\\v1\.0\\powershell\.exe$/i
+| ParentBaseFileName=/^(powershell|pwsh)(\.exe)?$/i
+| CommandLine=/-NoProfile/i
+| CommandLine=/(-ExecutionPolicy|-ep)\s+Bypass/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, ImageFileName, CommandLine, SHA256HashData])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q3 &middot; Wildcard cmdlet resolution (gcm ir*m / i*x) and the per-victim ae-inst URL</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql3',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql3')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Point Wild reports the stage 1 script resolving Invoke-RestMethod and Invoke-Expression through wildcards (gcm ir*m, gcm i*x) so the command line never contains irm or iex, and fetching <code>/ae-inst</code> from a per-victim subdomain. Also matches the reported GitLab account path.</p>
+<pre class="cql" id="cql3"><span class="cm">// HUNT: gcm wildcard cmdlet resolution, /ae-inst fetch and the reported GitLab account path in a command line</span>
+<span class="cm">// MITRE: T1027, T1059.001, T1105</span>
+<span class="cm">// CONF: high  FP: low  COST: low | REQUIRES: process creation with command line</span>
+<span class="cm">// LOOKBACK: 30d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: none expected; wildcard gcm resolution of irm and iex is an obfuscation idiom, not an admin habit</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Win
+| FileName=/^(powershell|pwsh)(\.exe)?$/i
+| CommandLine=/(gcm\s+ir\*m|gcm\s+i\*x|\/ae-inst\b|gitlab\.com\/cc4b6f224188)/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine, SHA256HashData])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q4 &middot; Microsoft Edge Update masquerade: MicrosoftEdgeUpdate.exe or bare rundll32 started by a script host</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql4',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql4')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Stage 3 starts MicrosoftEdgeUpdate.exe suspended, queues shellcode with an APC and falls back to SysWOW64 rundll32.exe if the file is absent. A script host as the parent of either is the visible footprint. In-memory injection itself is not observable here. <strong>FP:</strong> software deployment scripts that call MicrosoftEdgeUpdate.exe with an update switch. Exclude by parent command line once identified.</p>
+<pre class="cql" id="cql4"><span class="cm">// HUNT: MicrosoftEdgeUpdate.exe or argument-less rundll32.exe started by PowerShell or another script host</span>
+<span class="cm">// MITRE: T1055.004, T1036.005, T1218.011</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low | REQUIRES: process creation with image path, command line and parent name</span>
+<span class="cm">// LOOKBACK: 14d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: deployment scripts that invoke MicrosoftEdgeUpdate.exe /ua or /install</span>
+<span class="cm">// TUNING: exclude known scripts, e.g. | ParentCommandLine!=/internal-edge-update\.ps1/i. Genuine Edge Update normally has a scheduled-task, service or msedge parent.</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Win
+| ParentBaseFileName=/^(powershell|pwsh|cmd|wscript|cscript|mshta)(\.exe)?$/i
+| (FileName=/^MicrosoftEdgeUpdate(\.exe)?$/i or (FileName=/^rundll32(\.exe)?$/i and CommandLine=/^"?[^"]*rundll32\.exe"?\s*$/i))
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, ImageFileName, CommandLine, SHA256HashData])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q5 &middot; DNS lookups for campaign-owned domains (Windows delivery and C2, macOS delivery and C2)</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql5',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql5')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> DNS requests for the five campaign-owned domains, including per-victim subdomains. Windows: backbonedvariety[.]skin (stage delivery) and build[.]ultranetqwm[.]cc (RtkAudioService C2). macOS: ceomutual[.]com[.]mx and nowfromhome[.]com (lure delivery), bigstake[.]club (C2 from the Polygon contract). RtkAudioService resolves its own C2 over DNS-over-HTTPS, so a quiet result here does not clear a host.</p>
+<pre class="cql" id="cql5"><span class="cm">// HUNT: DNS lookups for campaign-owned delivery and C2 domains</span>
+<span class="cm">// MITRE: T1071.001, T1105, T1583.001</span>
+<span class="cm">// CONF: high  FP: low  COST: low | REQUIRES: DNS lookup telemetry with requesting process</span>
+<span class="cm">// LOOKBACK: 30d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: none expected for these attacker-owned domains; security researchers may query them</span>
+#event_simpleName=DnsRequest
+| DomainName=/(^|\.)(backbonedvariety\.skin|build\.ultranetqwm\.cc|ceomutual\.com\.mx|nowfromhome\.com|bigstake\.club)$/i
+| table([@timestamp, ComputerName, UserName, DomainName, ContextBaseFileName, ContextProcessId])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q6 &middot; Exposure check: lookups for the compromised legitimate site that served the fake reCAPTCHA</span>
+        <div class="qc-badges"><span class="badge b-high">CONF LOW</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql6',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql6')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> 4cprocessing[.]com is a compromised legitimate small-business site, not attacker infrastructure. A lookup shows a user visited it, which is an exposure lead only. It is deliberately not in the IOC import CSV and must never be blocked as a C2.</p>
+<pre class="cql" id="cql6"><span class="cm">// HUNT: exposure lookups for the compromised legitimate site that served the fake check</span>
+<span class="cm">// MITRE: T1189</span>
+<span class="cm">// CONF: low  FP: low  COST: low | REQUIRES: DNS lookup telemetry with requesting process</span>
+<span class="cm">// LOOKBACK: 30d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: ordinary customer visits to a real business site; treat a hit as exposure, not infection</span>
+#event_simpleName=DnsRequest
+| DomainName=/(^|\.)4cprocessing\.com$/i
+| table([@timestamp, ComputerName, UserName, DomainName, ContextBaseFileName])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q7 &middot; Connections to the reported Windows fallback address</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql7',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql7')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Outbound connections to 212.87.222.10, the backup address that the Telegraph dead drop decoded to on 2026-11-24. The operator can change the dead-drop value, so this is perishable.</p>
+<pre class="cql" id="cql7"><span class="cm">// HUNT: outbound connections to the reported RtkAudioService fallback address</span>
+<span class="cm">// MITRE: T1102.001, T1071.001</span>
+<span class="cm">// CONF: medium  FP: low  COST: low | REQUIRES: outbound network connection telemetry</span>
+<span class="cm">// LOOKBACK: 30d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: possible reassignment of the address after the report date</span>
+#event_simpleName=NetworkConnectIP4
+| RemoteAddressIP4=212.87.222.10
+| table([@timestamp, ComputerName, UserName, ContextBaseFileName, RemoteAddressIP4, RemotePort])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q8 &middot; Non-browser process connecting to the hard-coded public DNS-over-HTTPS resolvers</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-med">COST MEDIUM</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql8',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql8')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Point Wild reports RtkAudioService resolving its C2 through its own DoH client against four hard-coded Google and Cloudflare resolver addresses (the report names dns.google and Cloudflare) on port 443. Browsers and a few apps do the same legitimately, so this is a hunt lead that needs the exclusions below. <strong>FP:</strong> chat and sync clients and VPN agents that use public DoH. Build the exclusion list from a 14-day baseline.</p>
+<pre class="cql" id="cql8"><span class="cm">// HUNT: non-browser process connecting to the Google and Cloudflare public DoH resolver addresses on 443</span>
+<span class="cm">// MITRE: T1071.001, T1568</span>
+<span class="cm">// CONF: medium  FP: medium  COST: medium | REQUIRES: outbound network connection telemetry</span>
+<span class="cm">// LOOKBACK: 7d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: chat, sync and VPN clients that resolve over public DoH</span>
+<span class="cm">// TUNING: baseline for 14 days, then add known clients, e.g. | ContextBaseFileName!=/^(slack|teams|onedrive|dropbox)(\.exe)?$/i</span>
+#event_simpleName=NetworkConnectIP4
+| event_platform=Win
+| RemotePort=443
+| RemoteAddressIP4=/^(8\.8\.8\.8|8\.8\.4\.4|1\.1\.1\.1|1\.0\.0\.1)$/
+| ContextBaseFileName!=/^(chrome|msedge|firefox|brave|opera|vivaldi|svchost|dnscache)(\.exe)?$/i
+| groupBy([ComputerName, ContextBaseFileName, RemoteAddressIP4], function=[count(as=Hits), min(@timestamp, as=FirstSeen), max(@timestamp, as=LastSeen)], limit=1000)
+| sort(Hits, order=desc, limit=200)</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q9 &middot; gvim.exe running from a user profile (sideload host for vim64.dll)</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql9',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql9')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The follow-up kit drops the legitimate gvim.exe next to a malicious vim64.dll in a random 12-character folder under AppData\Roaming. This matches gvim.exe running from AppData, and any gvim.exe outside a Vim install folder.</p>
+<pre class="cql" id="cql9"><span class="cm">// HUNT: gvim.exe executing from an AppData folder (vim64.dll side-load host)</span>
+<span class="cm">// MITRE: T1574.002, T1036.005</span>
+<span class="cm">// CONF: medium  FP: low  COST: low | REQUIRES: process creation with image path</span>
+<span class="cm">// LOOKBACK: 30d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: developers running a portable Vim copy from a profile folder</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Win
+| FileName=/^gvim(\.exe)?$/i
+| ImageFileName=/\\AppData\\(Roaming|Local)\\/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, ImageFileName, CommandLine, SHA256HashData])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q10 &middot; Sideloading kit files written under AppData (vim64.dll, IOMap drivers, psuser DLLs)</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql10',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql10')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Executable writes of the follow-up kit components reported by Point Wild: vim64.dll, IOMap.sys, IOMap64.sys, psuser.dll, psuser_64.dll, or any PE written into a random 12-character hex folder under AppData\Roaming. The 12-character folder name fbc6b7873563 is the one observed, and it may differ per build.</p>
+<pre class="cql" id="cql10"><span class="cm">// HUNT: sideloading kit components written to AppData (reported follow-up payload)</span>
+<span class="cm">// MITRE: T1574.002, T1105, T1068</span>
+<span class="cm">// CONF: medium  FP: low  COST: low | REQUIRES: executable file write telemetry</span>
+<span class="cm">// LOOKBACK: 30d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: unrelated software unpacking into a 12-hex AppData folder; verify the file name and signer</span>
+#event_simpleName=/^(PeFileWritten|NewExecutableWritten)$/
+| event_platform=Win
+| (TargetFileName=/\\AppData\\Roaming\\[0-9a-f]{12}\\[^\\]+$/i or FileName=/^(vim64\.dll|IOMap(64)?\.sys|psuser(_64)?\.dll)$/i)
+| table([@timestamp, ComputerName, UserName, FileName, TargetFileName, ContextBaseFileName, SHA256HashData])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q11 &middot; Browser and Cursor credential stores opened by a process that has no reason to read them</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-low">FP LOW</span><span class="badge b-med">COST MEDIUM</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql11',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql11')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> RtkAudioService reads saved passwords, cookies and history from roughly 66 browsers and the Cursor state.vscdb token store. It runs inside MicrosoftEdgeUpdate.exe (and rundll32.exe as fallback), so those hosts, PowerShell and gvim.exe opening these stores is the signal. File-open telemetry is policy dependent.</p>
+<pre class="cql" id="cql11"><span class="cm">// HUNT: credential-store files opened by an injection host, script host or sideload host</span>
+<span class="cm">// MITRE: T1555.003, T1539, T1552.001</span>
+<span class="cm">// CONF: medium  FP: low  COST: medium | REQUIRES: file open telemetry (FileOpenInfo), policy dependent</span>
+<span class="cm">// LOOKBACK: 7d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: admin scripts that copy browser profiles for migration</span>
+<span class="cm">// ⚠ validate in tenant: FileOpenInfo coverage depends on the sensor policy; confirm it is enabled before relying on this card</span>
+#event_simpleName=FileOpenInfo
+| TargetFileName=/\\(Login Data|Cookies|Web Data|History|key4\.db|logins\.json|cookies\.sqlite|state\.vscdb)$/i
+| ContextBaseFileName=/^(MicrosoftEdgeUpdate|smartscreen|rundll32|powershell|pwsh|gvim)(\.exe)?$/i
+| table([@timestamp, ComputerName, UserName, ContextBaseFileName, TargetFileName, ContextProcessId])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q12 &middot; macOS ClickFix: curl piped to a shell, osascript fed a base64 command, or the ublib lure parameter</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql12',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql12')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> On macOS the lure has the victim paste a curl | bash command, and the response is a one-line osascript -e command that decodes a base64 AppleScript dropper. This matches the pipe-to-shell, the osascript base64 shape and the ublib query parameter that Point Wild reports in lure URLs. <strong>FP:</strong> developer tool installers that pipe curl to a shell (Homebrew-style bootstrap). Exclude your sanctioned installer hosts.</p>
+<pre class="cql" id="cql12"><span class="cm">// HUNT: macOS curl-to-shell, osascript base64 dropper and ublib lure parameter</span>
+<span class="cm">// MITRE: T1204.004, T1059.004, T1059.002</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low | REQUIRES: macOS process creation with command line</span>
+<span class="cm">// LOOKBACK: 7d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: developer bootstrap installers that pipe curl into a shell</span>
+<span class="cm">// TUNING: exclude sanctioned hosts, e.g. | CommandLine!=/(raw\.githubusercontent\.com|internal-host\.example\.com)/i</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Mac
+| FileName=/^(curl|bash|sh|zsh|osascript)$/i
+| CommandLine=/(curl[^|]*\|\s*(ba|z)?sh|osascript\s+-e\s+["']?\$\(echo|base64\s+(-d|--decode)[^|]*\|\s*osascript|[?&amp;]ublib=)/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q13 &middot; macOS LaunchAgent execution: launchd running bash that decodes base64 into osascript, or the reported label</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql13',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql13')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The LaunchAgent sets RunAtLoad and KeepAlive and runs /bin/bash -c with an echoed base64 blob piped through base64 -d into osascript. This matches that process shape under a launchd parent, and any command line carrying the reported label com.Apple.pmtclmnidslogzzw.</p>
+<pre class="cql" id="cql13"><span class="cm">// HUNT: launchd-spawned bash decoding base64 into osascript, and the reported LaunchAgent label</span>
+<span class="cm">// MITRE: T1543.001, T1059.002, T1036.005</span>
+<span class="cm">// CONF: high  FP: low  COST: low | REQUIRES: macOS process creation with command line and parent name</span>
+<span class="cm">// LOOKBACK: 30d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: none expected; legitimate LaunchAgents do not pipe base64 into osascript</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Mac
+| (CommandLine=/pmtclmnidslogzzw/i or (ParentBaseFileName=/^launchd$/i and CommandLine=/base64\s+(-d|--decode)[^|]*\|\s*osascript/i))
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q14 &middot; macOS LaunchAgent plist created with an Apple-style label by a shell or script interpreter</span>
+        <div class="qc-badges"><span class="badge b-high">CONF LOW</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-med">COST MEDIUM</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql14',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql14')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The dropper names its LaunchAgent com.Apple.pmtclmnidslogzzw to look like an Apple component. This looks for a plist under a LaunchAgents folder with an Apple-style name opened by a scripting process. The sources name the label but not the plist path, and macOS file telemetry is policy dependent. <strong>FP:</strong> software installers and MDM agents that write com.apple style plists. Exclude signed installer parents after a baseline.</p>
+<pre class="cql" id="cql14"><span class="cm">// HUNT: LaunchAgents plist with an Apple-style name touched by a shell or script interpreter</span>
+<span class="cm">// MITRE: T1543.001, T1036.005</span>
+<span class="cm">// CONF: low  FP: medium  COST: medium | REQUIRES: macOS file open telemetry (FileOpenInfo), policy dependent</span>
+<span class="cm">// LOOKBACK: 14d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: installers and management agents that write Apple-style plist names</span>
+<span class="cm">// TUNING: after a one-week baseline exclude your MDM agent, e.g. | ContextBaseFileName!=/^(jamf|mdmclient|installd)$/i</span>
+<span class="cm">// ⚠ validate in tenant: macOS FileOpenInfo coverage and field population vary by sensor version and policy</span>
+#event_simpleName=FileOpenInfo
+| event_platform=Mac
+| TargetFileName=/\/Library\/LaunchAgents\/com\.apple\.[^\/]+\.plist$/i
+| ContextBaseFileName=/^(osascript|bash|sh|zsh|python3?|curl|PlistBuddy)$/i
+| table([@timestamp, ComputerName, UserName, ContextBaseFileName, TargetFileName])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q15 &middot; macOS second stage: curl carrying the bmodule keyword or the reported campaign txid</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql15',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql15')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The loader POSTs the fixed campaign identifier and the keyword bmodule to the C2 host it read from the Polygon contract, then pipes the reply into osascript. Both strings are reported by Point Wild, and the C2 host itself can change by one transaction.</p>
+<pre class="cql" id="cql15"><span class="cm">// HUNT: curl with the bmodule keyword or the reported campaign txid</span>
+<span class="cm">// MITRE: T1105, T1071.001, T1059.002</span>
+<span class="cm">// CONF: high  FP: low  COST: low | REQUIRES: macOS process creation with command line</span>
+<span class="cm">// LOOKBACK: 30d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: none expected; the txid and the bmodule keyword are specific to this reporting</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Mac
+| FileName=/^(curl|osascript|bash|sh|zsh)$/i
+| CommandLine=/(bmodule|txid=11e49817e35c8695d329a0eb47dc6aef)/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q16 &middot; macOS fake System Settings password prompt and privacy-permission reset</span>
+        <div class="qc-badges"><span class="badge b-high">CONF LOW</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql16',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql16')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The backdoor shows a fake System Settings window that reappears until the password is entered, and resets all privacy permissions on first contact. This looks for an osascript hidden-answer dialog titled as System Settings and for tccutil reset All. The dialog may be driven from stdin, so the command line is not always visible. <strong>FP:</strong> MDM or helpdesk scripts that call tccutil reset or prompt for a password with osascript. Exclude by parent process.</p>
+<pre class="cql" id="cql16"><span class="cm">// HUNT: osascript hidden-answer prompt posing as System Settings, and tccutil reset All</span>
+<span class="cm">// MITRE: T1056.002, T1548, T1562.001</span>
+<span class="cm">// CONF: low  FP: medium  COST: low | REQUIRES: macOS process creation with command line</span>
+<span class="cm">// LOOKBACK: 14d (set the window with the console time picker)</span>
+<span class="cm">// FALSE POSITIVES: MDM and helpdesk scripts that prompt for a password or reset a privacy permission</span>
+<span class="cm">// TUNING: exclude your management agent parent, e.g. | ParentBaseFileName!=/^(jamf|mdmclient|Self Service)$/i</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Mac
+| ((FileName=/^osascript$/i and CommandLine=/hidden answer/i and CommandLine=/System Settings/i) or (FileName=/^tccutil$/i and CommandLine=/reset\s+all/i))
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine])</pre>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="section" id="s9">
+  <div class="section-hdr"><span class="snum">09</span><h2>CrowdStrike Custom IOA Recommendations</h2></div>
+  <div class="section-body">
+<table><thead><tr><th>IOA name</th><th>Pattern</th><th>Exclusions</th><th>Deployment</th><th>Promotes</th></tr></thead><tbody><tr><td>ClickFix PowerShell hand-off to 32-bit Bypass</td><td>Process creation: image path ends <code>\SysWOW64\WindowsPowerShell\v1.0\powershell.exe</code>, parent PowerShell, command line has -NoProfile and -ExecutionPolicy Bypass</td><td>Known deployment scripts</td><td>Custom IOA, Detect; Prevent only after a clean 14-day baseline</td><td>Promote Q2</td></tr><tr><td>Wildcard cmdlet resolution</td><td>Process creation: PowerShell command line matches <code>gcm\s+ir\*m</code> or <code>gcm\s+i\*x</code></td><td>None expected</td><td>Custom IOA, Detect then Prevent</td><td>Promote Q3</td></tr><tr><td>Edge Update started by a script host</td><td>Process creation: file name MicrosoftEdgeUpdate.exe, parent PowerShell, cmd, wscript, cscript or mshta</td><td>Known deployment scripts</td><td>Custom IOA, Detect</td><td>Promote Q4</td></tr><tr><td>macOS launchd base64-to-osascript</td><td>Process creation: parent launchd, command line has base64 decode piped to osascript</td><td>None expected</td><td>Custom IOA, Detect then Prevent</td><td>Promote Q13</td></tr><tr><td>macOS bmodule second stage</td><td>Process creation: curl or osascript command line contains bmodule or the reported txid</td><td>None expected</td><td>Custom IOA, Detect</td><td>Promote Q15</td></tr></tbody></table><p class="callout callout-warn">gvim.exe, MicrosoftEdgeUpdate.exe, rundll32.exe, smartscreen.exe and the real Edge, Chrome and Firefox binaries are matched by context only. No file hash for any of them is a prevent target.</p>
+  </div>
+</div>
+<div class="section" id="s10">
+  <div class="section-hdr"><span class="snum">10</span><h2>Machine-Readable IOC Appendix</h2></div>
+  <div class="section-body">
+<p>10 atomic indicators ship in the Falcon CSV, all of them at detect: 4 SHA-256, 5 domains and 1 IPv4. The five domains are carried verbatim by both saved snapshots and the primary vendor analysis calls them attacker-owned, but snapshot 02 reproduces snapshot 01 rather than corroborating it independently, so none is enforced at prevent. The macOS C2 is resolved from an on-chain registry the operator can repoint, so it is perishable. The four hashes ship detect because neither source states a platform and a stock product file could be among them. 4cprocessing[.]com is excluded on purpose. Expiry 2027-06-08.</p>
+<div class="ioc-grab-grid">
+  <div class="ioc-grab">
+    <div class="igh"><span class="igt">Falcon IOC Management CSV</span><span class="igc">10 rows, SHA-256/domain/IPv4</span></div>
+    <button class="btn-copy" data-label="Copy CSV" onclick="copyBlock('grab-csv',this)" style="margin:0 0 6px;">Copy CSV</button>
+<pre class="code" id="grab-csv">type,value,action,severity,expiration,description,tags
+sha256,216a6676473205986a9c57f943ea39ad8647fa80a0b2b86246448453f68fda73,detect,high,2027-06-08,campaign file; platform not stated by either source,campaign:RtkAudioService-OnChainClickFix
+sha256,49567f01dc09c25992fe2475bb3428663fcb5c898c6f8d46b35ac1006ffc2114,detect,high,2027-06-08,campaign file; platform not stated by either source,campaign:RtkAudioService-OnChainClickFix
+sha256,bd59d06e747789f766e8231f172813ee866a107cb3ec1b493239bf518aa3fb5b,detect,high,2027-06-08,campaign file; platform not stated by either source,campaign:RtkAudioService-OnChainClickFix
+sha256,efcb64b8d09efaaecc58aed1359499ef15ad25e70b5abc83d60207ee56d7cfcb,detect,high,2027-06-08,campaign file; platform not stated by either source,campaign:RtkAudioService-OnChainClickFix
+domain,backbonedvariety.skin,detect,high,2027-06-08,Windows stage delivery domain (per-victim subdomain /ae-inst),campaign:RtkAudioService-OnChainClickFix
+domain,build.ultranetqwm.cc,detect,high,2027-06-08,RtkAudioService primary C2,campaign:RtkAudioService-OnChainClickFix
+domain,ceomutual.com.mx,detect,high,2027-06-08,macOS ClickFix delivery domain (earlier lure build),campaign:RtkAudioService-OnChainClickFix
+domain,nowfromhome.com,detect,high,2027-06-08,macOS ClickFix delivery domain (current lure build),campaign:RtkAudioService-OnChainClickFix
+domain,bigstake.club,detect,high,2027-06-08,macOS backdoor C2 returned by the Polygon contract,campaign:RtkAudioService-OnChainClickFix
+ipv4,212.87.222.10,detect,medium,2027-06-08,Windows fallback address decoded from the dead drop on 2026-11-24; may be reassigned,campaign:RtkAudioService-OnChainClickFix</pre>
+  </div>
+  <div class="ioc-grab">
+    <div class="igh"><span class="igt">Behavioral Signatures</span><span class="igc">hunt only</span></div>
+    <button class="btn-copy" data-label="Copy" onclick="copyBlock('grab-behav',this)" style="margin:0 0 6px;">Copy</button>
+<pre class="code" id="grab-behav">Behavioral signatures (hunt, not import)
+PowerShell: gcm ir*m | gcm i*x (wildcard resolution of Invoke-RestMethod and Invoke-Expression)
+PowerShell: hidden SysWOW64 powershell.exe -NoProfile -ExecutionPolicy Bypass, parent powershell
+PowerShell: stage URL shape https://&lt;hardware-uuid&gt;.&lt;domain&gt;/ae-inst
+Parent/child: script host -&gt; MicrosoftEdgeUpdate.exe, or script host -&gt; argument-less rundll32.exe
+Process: gvim.exe from %APPDATA%\Roaming\&lt;12 hex chars&gt;\ beside vim64.dll
+macOS: launchd -&gt; /bin/bash -c "echo '&lt;base64&gt;' | base64 -d | osascript"
+macOS: curl ... | bash from a Terminal paste; osascript -e "$(echo &lt;base64&gt; | base64 -d)"
+macOS: Apple-style LaunchAgent label com.Apple.pmtclmnidslogzzw (RunAtLoad, KeepAlive)
+macOS: curl POST body containing bmodule and the fixed campaign txid</pre>
+  </div>
+  <div class="ioc-grab">
+    <div class="igh"><span class="igt">Named Tooling and Artifacts</span><span class="igc">hunt only</span></div>
+    <button class="btn-copy" data-label="Copy" onclick="copyBlock('grab-names',this)" style="margin:0 0 6px;">Copy</button>
+<pre class="code" id="grab-names">Named tooling and artifacts (hunt, not import; each reported in snapshot 01)
+RtkAudioService.bin   32-bit infostealer posing as the Realtek HD Audio background service
+vim64.dll             malicious DLL sideloaded by the legitimate gvim.exe
+KbdAccentPicker.wav   encrypted payload disguised as an audio file
+IOMap.sys, IOMap64.sys kernel drivers (name matches a vulnerable ASUS driver per the report)
+NLog.dll, psuser.dll, psuser_64.dll   supporting DLLs
+%APPDATA%\fbc6b7873563\   follow-up kit folder (observed once)
+%USERPROFILE%\AppData\Roaming\Cursor\User\globalStorage\state.vscdb   Cursor token store read by the stealer
+NOTE: gvim.exe is the genuine Vim editor. Never block it by name or hash.</pre>
+  </div>
+  <div class="ioc-grab">
+    <div class="igh"><span class="igt">On-chain and Relay Identifiers</span><span class="igc">pivot only</span></div>
+    <button class="btn-copy" data-label="Copy" onclick="copyBlock('grab-chain',this)" style="margin:0 0 6px;">Copy</button>
+<pre class="code" id="grab-chain">On-chain and relay identifiers (pivot only; not enforceable on an endpoint)
+BNB Smart Chain testnet loader contract   0xE75744C53eC0914fE9bE92847019D3d7122B6b77   get() 0x6d4ce63c
+BNB testnet Windows lure contract         0x4a0e8aC014cafcb0AfF9E90F68D6C0E0c031360d
+BNB testnet macOS lure contract           0x0f14777C78d402BED55a67A6eB55Dc87Cc0B050a
+Polygon C2 registry contract              0x3445fb8df432320251f611e691fe6b0c6664c960   getter 0x2686ecea
+Polygon registry deployer                 0x520b6Bfa0e9B94Ff2f2BA13B30387d8306d5922a
+Operator wallet (report prints two forms) 0xd71ba6b385fd462d267501f23dfcd95d18505290 / 0xd71f4cdC84420d2bd07F50787B4F998b4c2d5290   UNRESOLVED
+Dead drop: telegra[.]ph/Cryptocurrency-and-Scams-11-13   text between the markers r.] and )0(
+GitLab account path: gitlab[.]com/cc4b6f224188/&lt;project&gt;/-/raw/main/&lt;file&gt;
+Compromised legitimate site (context only, never block): 4cprocessing[.]com</pre>
+  </div>
+  <div class="ioc-grab">
+    <div class="igh"><span class="igt">Audit Checklist</span><span class="igc">read-only</span></div>
+    <button class="btn-copy" data-label="Copy" onclick="copyBlock('grab-audit',this)" style="margin:0 0 6px;">Copy</button>
+<pre class="code" id="grab-audit">Audit checklist (read-only)
+Windows: Get-MpPreference | Select-Object -ExpandProperty AttackSurfaceReductionRules_Ids
+Windows: reg query HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging /v EnableScriptBlockLogging
+Windows: Get-ChildItem "$env:APPDATA" -Directory | Where-Object Name -match '^[0-9a-f]{12}$'
+macOS: ls -la ~/Library/LaunchAgents /Library/LaunchAgents
+macOS: launchctl list | grep -i pmtclmnidslogzzw
+macOS: grep -l "osascript" ~/Library/LaunchAgents/*.plist</pre>
+  </div>
+</div>
+  </div>
+</div>
+<div class="section" id="s11">
+  <div class="section-hdr"><span class="snum">11</span><h2>Detection Validation Gates</h2></div>
+  <div class="section-body">
+<table><thead><tr><th>Gate</th><th>Check</th><th>Result</th></tr></thead><tbody><tr><td>Telemetry ready</td><td>Process creation with command line and parent, DNS lookup, outbound network connection, executable file written, and file open of protected paths (CrowdStrike: ProcessRollup2, DnsRequest, NetworkConnectIP4, PeFileWritten and NewExecutableWritten, FileOpenInfo. SentinelOne and Defender equivalents in section 5)</td><td>Confirm per tenant; FileOpenInfo (Q11, Q14) is policy dependent</td></tr><tr><td>Benign baseline</td><td>Run Q1, Q2, Q4, Q8, Q12, Q14 and Q16 for 14 days and tune by parent process. Q3, Q5, Q13 and Q15 should return nothing in a clean estate</td><td>Required before any Prevent</td></tr><tr><td>Positive tests</td><td>Lab only: start PowerShell from a test script with gcm ir*m in a harmless echo (Q3 pattern); start a signed Windows utility from a script host (Q4 pattern); on a test Mac create a plist named like an Apple agent (Q14). Do not detonate live samples or run any pasted lure command</td><td>Lab only</td></tr><tr><td>Pack gates</td><td>verify_huntpack, lint_cql_fields, lint_cql_syntax, check_ioc_provenance, check_coverage: run before publish</td><td>See report</td></tr><tr><td>Promotion</td><td>Hunt query to Custom IOA to Prevent only after a clean baseline. Domain rows to Prevent only with two saved sources and attacker ownership; never hashes of stock products</td><td>Policy</td></tr></tbody></table>
+  </div>
+</div>
+<div class="section" id="s12">
+  <div class="section-hdr"><span class="snum">12</span><h2>Hardening: Tiered</h2></div>
+  <div class="section-body">
+<div class="tier-blk tier-imm"><div class="tier-lbl">Immediate (this week)</div><ul>
+<li><strong>Turn on PowerShell script block logging and transcription.</strong> The pasted command runs inside the open session and leaves no new process command line, so this is the only record. MITRE M1047 Audit. Verify: <code>reg query HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging</code>. Authority: Microsoft documentation for PowerShell logging, CIS Microsoft Windows benchmarks (script block logging control). Playbook P2.</li>
+<li><strong>Enable the ASR rule Block execution of potentially obfuscated scripts in audit mode, then block.</strong> M1049 Antivirus/Antimalware, M1038 Execution Prevention. Verify: <code>Get-MpPreference</code> lists the rule GUID. Authority: Microsoft Defender attack surface reduction rules reference. Playbook P1.</li>
+<li><strong>Block the five campaign domains at DNS and web filter, and alert on any lookup.</strong> M1031 Network Intrusion Prevention. Verify with Q5. Note that RtkAudioService resolves its C2 over DoH, so this stops delivery and the macOS chain but not that final resolution. Playbook P3.</li>
+<li><strong>User awareness: a verification page never asks anyone to open a terminal and paste.</strong> M1017 User Training. Authority: ESET's fake CAPTCHA response guidance is cited by source 02. Verify through phishing-simulation results.</li>
+</ul></div>
+<div class="tier-blk tier-near"><div class="tier-lbl">Near term (1 to 4 weeks, pilot first)</div><ul>
+<li><strong>Block outbound 443 to public DoH resolver addresses from non-browser processes.</strong> M1031, M1037 Filter Network Traffic. Pilot on a ring: legitimate software may use these resolvers. Verify with Q8 returning clean. Playbook P4 gives a host-firewall version, and a perimeter rule is cleaner. No formal benchmark covers this exact control: best-practice, no formal benchmark.</li>
+<li><strong>Restrict who can run PowerShell interactively (AppLocker or WDAC with Constrained Language Mode) for standard users.</strong> M1038 Execution Prevention, M1042 Disable or Remove Feature or Program. Authority: CIS Microsoft Windows benchmark application control guidance and Microsoft App Control for Business documentation. Start in audit mode.</li>
+<li><strong>macOS: restrict Terminal and script interpreters for standard users through MDM, and deploy the LaunchAgent audit.</strong> M1038, M1047. Authority: Apple Platform Deployment guidance and the CIS Apple macOS benchmark. Playbook P5 is read-only.</li>
+<li><strong>Remove local administrator rights from daily-use accounts.</strong> M1026 Privileged Account Management. The fake System Settings prompt is useful to the attacker mainly when the captured password is an admin password.</li>
+</ul></div>
+<div class="tier-blk tier-strat"><div class="tier-lbl">Strategic (1 to 3 months)</div><ul>
+<li><strong>Shorten browser and developer-tool session lifetimes and require phishing-resistant MFA with device-bound sessions where supported.</strong> M1032 Multi-factor Authentication. Stolen cookies and Cursor tokens bypass passwords, so the control is on session value rather than password strength.</li>
+<li><strong>Block or isolate newly seen and web3 RPC traffic for users with no business need.</strong> M1021 Restrict Web-Based Content. Public blockchain RPC calls from an ordinary browser are the visible side of EtherHiding. best-practice, no formal benchmark.</li>
+<li><strong>Remove the saved-password feature from corporate browser policy and move to a managed password manager.</strong> M1027 Password Policies. Reduces what a browser-store stealer can take.</li>
+</ul></div>
+  </div>
+</div>
+<div class="section" id="s13">
+  <div class="section-hdr"><span class="snum">13</span><h2>Deployable Playbooks</h2></div>
+  <div class="section-body">
+<pre class="code">P1. ASR: Block execution of potentially obfuscated scripts (Windows)
+Prerequisites: Microsoft Defender Antivirus active and in real-time mode; local admin or Intune/GPO rights; run audit mode for 14 days first.
+Reboot required: no
+Step 1 (audit):
+  Add-MpPreference -AttackSurfaceReductionRules_Ids 5BEB7EFE-FD9A-4556-801D-275E5FFC04CC -AttackSurfaceReductionRules_Actions AuditMode
+Step 2 (review hits in Defender events, then enforce):
+  Add-MpPreference -AttackSurfaceReductionRules_Ids 5BEB7EFE-FD9A-4556-801D-275E5FFC04CC -AttackSurfaceReductionRules_Actions Enabled
+Verify: Get-MpPreference | Select-Object AttackSurfaceReductionRules_Ids, AttackSurfaceReductionRules_Actions
+Rollback: Remove-MpPreference -AttackSurfaceReductionRules_Ids 5BEB7EFE-FD9A-4556-801D-275E5FFC04CC</pre><pre class="code">P2. PowerShell script block logging and transcription (Windows, registry policy)
+Prerequisites: local admin; a writable central share or local folder for transcripts with restricted ACLs; log volume capacity reviewed.
+Reboot required: no (applies to new PowerShell sessions)
+  $b = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell'
+  New-Item -Path "$b\ScriptBlockLogging" -Force | Out-Null
+  Set-ItemProperty -Path "$b\ScriptBlockLogging" -Name EnableScriptBlockLogging -Value 1 -Type DWord
+  New-Item -Path "$b\Transcription" -Force | Out-Null
+  Set-ItemProperty -Path "$b\Transcription" -Name EnableTranscripting -Value 1 -Type DWord
+  Set-ItemProperty -Path "$b\Transcription" -Name OutputDirectory -Value 'C:\PSTranscripts' -Type String
+Verify: reg query HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging /v EnableScriptBlockLogging
+Rollback: Remove-Item -Path "$b\ScriptBlockLogging","$b\Transcription" -Recurse</pre><pre class="code">P3. DNS sinkhole for the five campaign-owned domains (Windows DNS Server)
+Prerequisites: Windows DNS Server role with the DnsServer module; domain admin or DNS admin; clients use this DNS server. Does not affect malware that resolves over DoH.
+Reboot required: no
+  $d = 'backbonedvariety.skin','build.ultranetqwm.cc','ceomutual.com.mx','nowfromhome.com','bigstake.club'
+  foreach ($n in $d) {
+    Add-DnsServerPrimaryZone -Name $n -ZoneFile "$n.dns"
+    Add-DnsServerResourceRecordA -ZoneName $n -Name '@' -IPv4Address 0.0.0.0
+    Add-DnsServerResourceRecordA -ZoneName $n -Name '*' -IPv4Address 0.0.0.0
+  }
+Verify: Resolve-DnsName backbonedvariety.skin -Server &lt;your-dns-server&gt;  (expect 0.0.0.0), then re-run Q5
+Rollback: foreach ($n in $d) { Remove-DnsServerZone -Name $n -Force }</pre><pre class="code">P4. Block outbound 443 to the Google and Cloudflare public DoH resolver addresses named in the report (Windows host firewall, pilot ring only)
+Prerequisites: pilot ring selected; confirm no business application depends on those resolvers over HTTPS (this also blocks legitimate use of those addresses, including browsers using them for DoH, which then fall back to system DNS). The addresses are resolved at run time from dns.google and one.one.one.one, so confirm they match the four the report lists. Prefer the same rule on the perimeter firewall.
+Reboot required: no
+  $doh = 'dns.google','one.one.one.one' | ForEach-Object { (Resolve-DnsName $_ -Type A).IPAddress } | Sort-Object -Unique
+  New-NetFirewallRule -DisplayName 'HuntPack block public DoH 443' -Direction Outbound -Action Block -Protocol TCP -RemotePort 443 -RemoteAddress $doh
+Verify: Get-NetFirewallRule -DisplayName 'HuntPack block public DoH 443' | Get-NetFirewallAddressFilter; re-run Q8 and expect hits to stop
+Rollback: Remove-NetFirewallRule -DisplayName 'HuntPack block public DoH 443'
+</pre><pre class="code">P5. macOS LaunchAgent audit (read-only)
+Prerequisites: shell access through MDM or EDR remote shell; run per user and as admin for the system folders.
+Reboot required: no
+  for d in "$HOME/Library/LaunchAgents" /Library/LaunchAgents /Library/LaunchDaemons; do
+    [ -d "$d" ] || continue
+    for f in "$d"/*.plist; do
+      [ -e "$f" ] || continue
+      if grep -qiE 'pmtclmnidslogzzw|base64|osascript' "$f"; then echo "REVIEW: $f"; fi
+    done
+  done
+  launchctl list | grep -i pmtclmnidslogzzw
+Verify: a clean host prints nothing; any REVIEW line needs the plist read in full by an analyst
+Rollback: none required, the script only reads files</pre>
+  </div>
+</div>
+<div class="section" id="s14">
+  <div class="section-hdr"><span class="snum">14</span><h2>Containment Runbook</h2></div>
+  <div class="section-body">
+<table><thead><tr><th>Phase</th><th>Actions</th><th>Owner</th><th>Evidence</th></tr></thead><tbody><tr><td>Isolate</td><td>Network-contain the host through EDR. Block the five campaign domains and the dead-drop address at DNS and proxy. Preserve volatile data before reboot, since the Windows final payload runs in memory.</td><td>SOC / IR</td><td>Containment timestamp, process list</td></tr><tr><td>Preserve</td><td>Windows: PowerShell transcripts and script block logs, ConsoleHost_history.txt, memory image of MicrosoftEdgeUpdate.exe or rundll32.exe if injected, any 12-hex folder under AppData\Roaming. macOS: the LaunchAgent plist (the report names the label, not the path) and the hidden file in the user home folder that holds the captured password.</td><td>IR / DFIR</td><td>Hashes, memory image, triage package</td></tr><tr><td>Eradicate</td><td>Windows: terminate the injected host and remove the follow-up kit folder and the IOMap drivers after confirming they are the reported files. The reporting describes no Windows persistence mechanism, so sweep Run keys and scheduled tasks rather than assuming none. macOS: unload and remove the LaunchAgent, delete the hidden password file, reset privacy permissions the backdoor cleared.</td><td>IR</td><td>Before and after file, task and agent listings</td></tr><tr><td>Credentials</td><td>From a clean device: rotate saved browser passwords, revoke all browser sessions and cookies, rotate Cursor and code-host tokens, review crypto wallet exposure, and change the macOS user password and any password reused elsewhere. Source 02 stresses that session tokens matter even without the password.</td><td>IAM / user</td><td>Rotation log, session revocation record</td></tr><tr><td>Recover</td><td>Rebuild the host if injection or a macOS backdoor is confirmed. Re-run Q1 to Q16 over 30 days for the user and neighbors. Tell the owner of any compromised site you identify.</td><td>IT / SOC</td><td>Clean hunt results</td></tr></tbody></table>
+  </div>
+</div>
+<div class="section" id="s15">
+  <div class="section-hdr"><span class="snum">15</span><h2>Detection Coverage Map</h2></div>
+  <div class="section-body">
+<table><thead><tr><th>Technique</th><th>Behavior</th><th>CQL</th><th>IOA</th><th>Coverage</th></tr></thead><tbody><tr><td>T1204.004 / T1059.001</td><td>Browser-launched or download-and-run PowerShell</td><td>Q1</td><td>None (FP medium)</td><td><span class="badge b-med">Partial</span></td></tr><tr><td>T1204.004 (Windows paste)</td><td>Pasted command runs inside the open session</td><td>Q1, Q2, Q3</td><td>IOA: Q2, Q3</td><td><span class="badge b-med">Partial</span></td></tr><tr><td>T1027</td><td>Wildcard cmdlet resolution, ae-inst URL</td><td>Q3</td><td>IOA: wildcard resolution</td><td><span class="badge b-low">Good</span></td></tr><tr><td>T1055.004 / T1036.005</td><td>Edge Update masquerade and rundll32 fallback</td><td>Q4</td><td>IOA: Edge Update parent</td><td><span class="badge b-med">Partial</span></td></tr><tr><td>T1583.001 / T1071.001</td><td>Campaign domain lookups</td><td>Q5, Q6</td><td>IOC detect</td><td><span class="badge b-med">Partial</span></td></tr><tr><td>T1102.001 / T1568</td><td>DoH C2 resolution and dead drop</td><td>Q7, Q8</td><td>None</td><td><span class="badge b-med">Partial</span></td></tr><tr><td>T1574.002</td><td>gvim.exe sideload and kit files</td><td>Q9, Q10</td><td>None</td><td><span class="badge b-med">Partial</span></td></tr><tr><td>T1555.003 / T1539</td><td>Credential-store reads</td><td>Q11</td><td>None</td><td><span class="badge b-med">Partial</span></td></tr><tr><td>T1204.004 / T1059.004 (macOS)</td><td>curl to bash and osascript base64</td><td>Q12</td><td>None (FP medium)</td><td><span class="badge b-med">Partial</span></td></tr><tr><td>T1543.001</td><td>LaunchAgent execution and plist</td><td>Q13, Q14</td><td>IOA: launchd base64 to osascript</td><td><span class="badge b-low">Good</span></td></tr><tr><td>T1105 / T1056.002</td><td>bmodule second stage, fake password prompt, privacy reset</td><td>Q15, Q16</td><td>IOA: bmodule</td><td><span class="badge b-med">Partial</span></td></tr><tr><td>T1055 (in-memory)</td><td>Shellcode execution inside the host process</td><td>None</td><td>None</td><td><span class="badge b-high">GAP</span></td></tr><tr><td>T1204.004 (clipboard)</td><td>The paste itself and the web-page lure</td><td>None</td><td>None</td><td><span class="badge b-high">GAP</span></td></tr><tr><td>T1189</td><td>Injected script on the compromised site</td><td>None</td><td>None</td><td><span class="badge b-high">GAP</span></td></tr></tbody></table><p>Gaps: the in-memory stage after injection, the clipboard write and the page script are outside endpoint telemetry. The pasted Windows command is visible only in script block logs. macOS AppleScript bodies run through stdin and may not appear in a command line. Validation gates are in section 11.</p>
+  </div>
+</div>
+<div class="section" id="s16">
+  <div class="section-hdr"><span class="snum">16</span><h2>Hunt Summary Ticket</h2></div>
+  <div class="section-body">
+<div class="ticket"><pre class="code">TITLE: RtkAudioService and macOS LaunchAgent backdoor via EtherHiding ClickFix hunt
+SEVERITY: High (credential and session theft on Windows, persistent backdoor and password capture on macOS)
+SCOPE: Windows and macOS endpoints whose users browse the web, especially developers using Cursor and users with crypto wallets
+HYPOTHESIS: A fake reCAPTCHA on a compromised site gets a user to paste a command, leading to PowerShell stages and injection into Edge Update (Windows) or a base64 osascript LaunchAgent (macOS)
+QUERIES: Q1-Q16 in section 8 (run Q3, Q4, Q5, Q13, Q15 first)
+DO FIRST: run Q5 and Q6, enable script block logging, sinkhole the five domains, run the macOS LaunchAgent audit
+FINDINGS: &lt;fill after hunt&gt;
+GAPS: the Windows paste runs inside an open session and the in-memory payload is outside endpoint telemetry; the final payload resolves its C2 over DoH; the macOS plist path is unreported; hashes carry no platform attribution
+ACTIONS: on a hit isolate, rotate credentials and revoke sessions from a clean device, rebuild if injection or the backdoor is confirmed
+OWNER: HuntPack
+VERSION: v0.1 2026-12-08</pre></div>
+  </div>
+</div>
+<div class="section" id="s17">
+  <div class="section-hdr"><span class="snum">17</span><h2>Changelog</h2></div>
+  <div class="section-body">
+<div class="chg-entry"><span class="chg-ver">v0.1</span><span class="chg-date">2026-12-08</span><span>Initial draft from Point Wild (2026-12-02) and Cyber Security News (2026-12-03). 16 CQL queries, 10 importable indicators all shipping at detect (5 domains, 4 hashes, 1 IP), the compromised legitimate site excluded from the import list.</span></div>
+  </div>
+</div>
+<div class="section" id="s18">
+  <div class="section-hdr"><span class="snum">18</span><h2>References</h2></div>
+  <div class="section-body">
+<table><thead><tr><th>Tier</th><th>Source</th><th>Used for</th><th>Accessed</th></tr></thead><tbody><tr><td>1</td><td><a href="https://www.pointwild.com/threat-intelligence/on-chain-and-out-of-reach-clickfix-campaign-delivers-windows-and-macos-malware-from-the-blockchain/">Point Wild, On-Chain and Out of Reach: ClickFix Campaign Delivers Windows and macOS Malware from the Blockchain</a></td><td>Attack chains, IOCs, RtkAudioService and macOS backdoor behavior</td><td>2026-12-08</td></tr><tr><td>2</td><td><a href="https://cybersecuritynews.com/fake-captcha-checks/">Cyber Security News, Fake CAPTCHA Checks on Hacked Websites Trick Windows and Mac Users Into Installing Malware</a></td><td>Corroboration and indicator table</td><td>2026-12-08</td></tr><tr><td>framework</td><td><a href="https://attack.mitre.org/">MITRE ATT&amp;CK</a></td><td>Technique and mitigation mapping</td><td>2026-12-08</td></tr><tr><td>framework</td><td><a href="https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference">Microsoft Defender attack surface reduction rules reference</a></td><td>ASR rule used in playbook P1 (not fetched this session; verify the GUID in your tenant)</td><td>2026-12-08</td></tr></tbody></table>
+  </div>
+</div>
+
+  <p style="color:var(--text-muted);font-size:11px;margin-top:20px;">Generated 2026-12-08 by HuntPack. Defensive use only.</p>
+</div>
+
+<script>
+function toggleToc() {
+  document.body.classList.toggle('toc-collapsed');
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    document.body.classList.toggle('toc-shown');
+  }
+}
+function copyQuery(id, btn) {
+  var pre = document.getElementById(id);
+  var text = pre ? pre.innerText : '';
+  navigator.clipboard.writeText(text).then(function () {
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(function () { btn.textContent = 'Copy CQL'; btn.classList.remove('copied'); }, 2000);
+  }).catch(function () {
+    var ta = document.createElement('textarea'); ta.value = text;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(function () { btn.textContent = 'Copy CQL'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+function copyBlock(id, btn) {
+  var pre = document.getElementById(id);
+  var text = pre ? pre.innerText : '';
+  var label = btn.getAttribute('data-label') || 'Copy';
+  function done() { btn.textContent = 'Copied!'; btn.classList.add('copied'); setTimeout(function () { btn.textContent = label; btn.classList.remove('copied'); }, 2000); }
+  navigator.clipboard.writeText(text).then(done).catch(function () {
+    var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done();
+  });
+}
+function openFalcon(id) {
+  var region = document.getElementById('cloud-region').value;
+  var pre = document.getElementById(id);
+  if (!pre || !region) return;
+  // Send the query WITH its // comments. LogScale supports '//' line comments
+  // and its own docs show a query beginning with one, so the HUNT / MITRE /
+  // CONF / FP / TUNING header travels into the search editor with the query.
+  // That header is the tuning guidance -- stripping it meant the analyst pasted
+  // a bare query into Falcon and lost the FP discriminator at the exact moment
+  // they needed it. A '|' inside a comment is safe: '//' runs to end of line,
+  // which is what makes the vendor's own '| // comment' example work.
+  var query = pre.innerText.trim();
+  var url = region + '/investigate/search?repo=all&start=7d&end=&searchViewInteractions=NoXSA&timezone=UTC&query=' + encodeURIComponent(query);
+  window.open(url, '_blank');
+}
+var sections = document.querySelectorAll('.section');
+window.addEventListener('scroll', function () {
+  var scrollY = window.scrollY + 60;
+  sections.forEach(function (sec) {
+    if (scrollY >= sec.offsetTop) {
+      document.querySelectorAll('#sidebar nav a').forEach(function (a) { a.classList.remove('active'); });
+      var link = document.querySelector('#sidebar nav a[href="#' + sec.getAttribute('id') + '"]');
+      if (link) link.classList.add('active');
+    }
+  });
+});
+
+</script>
+</body>
+</html>

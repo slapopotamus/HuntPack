@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apereo CAS SpEL Injection and MFA Secret Theft: CrowdStrike CQL Threat-Hunt Queries | HuntPack</title>
+<meta name="description" content="Ready-to-run CrowdStrike LogScale (CQL) hunt queries for Apereo CAS SpEL injection and MFA secret theft: MITRE ATT&amp;CK mapping, IOCs, detection and hardening.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://slapopotamus.github.io/HuntPack/hunts/ApereoCAS-SpEL-MFASeedTheft-Hunt.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Apereo CAS SpEL Injection and MFA Secret Theft: CrowdStrike CQL Threat-Hunt Queries | HuntPack">
+<meta property="og:description" content="Ready-to-run CrowdStrike LogScale (CQL) hunt queries for Apereo CAS SpEL injection and MFA secret theft: MITRE ATT&amp;CK mapping, IOCs, detection and hardening.">
+<meta property="og:url" content="https://slapopotamus.github.io/HuntPack/hunts/ApereoCAS-SpEL-MFASeedTheft-Hunt.html">
+<meta name="twitter:card" content="summary">
+<style>
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface2: #21262d;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text-muted: #8b949e;
+  --accent: #d2a8ff;                       /* THEME: swap per threat type */
+  --accent-dim: rgba(210,168,255,0.13);     /* THEME: same hue as --accent, ~0.13 alpha */
+  --red: #f85149; --yellow: #d29922; --green: #7ee787; --purple: #d2a8ff; --blue: #58a6ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6; }
+
+/* Fixed LEFT sidebar TOC */
+#sidebar { position: fixed; top: 0; left: 0; width: 210px; height: 100vh; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; z-index: 100; transition: transform 0.2s ease; }
+.sidebar-logo { padding: 14px 14px 12px; border-bottom: 1px solid var(--border); }
+.sidebar-logo .brand { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); font-weight: 700; }
+.sidebar-logo .pack-name { font-size: 12px; color: var(--text); font-weight: 600; margin-top: 3px; line-height: 1.3; }
+.sidebar-logo .version { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+#sidebar nav { padding: 8px 0; }
+#sidebar nav a { display: block; padding: 4px 14px 4px 16px; color: var(--text-muted); text-decoration: none; font-size: 11.5px; border-left: 2px solid transparent; transition: all 0.12s; }
+#sidebar nav a:hover, #sidebar nav a.active { color: var(--accent); background: var(--accent-dim); border-left-color: var(--accent); }
+#sidebar nav .nav-section { padding: 10px 14px 3px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: #444d56; font-weight: 700; }
+
+/* Show/hide toggle */
+#toc-toggle { position: fixed; top: 10px; left: 172px; z-index: 200; background: var(--surface2); color: var(--accent); border: 1px solid var(--accent); border-radius: 5px; padding: 4px 9px; font-size: 13px; line-height: 1; cursor: pointer; transition: left 0.2s ease; font-family: inherit; }
+#toc-toggle:hover { background: var(--accent-dim); }
+#main { margin-left: 210px; padding: 24px 28px 80px; max-width: 1060px; transition: margin-left 0.2s ease; }
+body.toc-collapsed #sidebar { transform: translateX(-100%); }
+body.toc-collapsed #main { margin-left: 0; }
+body.toc-collapsed #toc-toggle { left: 10px; }
+@media (max-width: 768px) { #sidebar { transform: translateX(-100%); } #main { margin-left: 0; } #toc-toggle { left: 10px; } body.toc-shown #sidebar { transform: translateX(0); } }
+
+/* Header */
+.hp-header { background: linear-gradient(140deg, #1d1430 0%, var(--surface) 60%); border: 1px solid var(--accent); border-radius: 8px; padding: 22px 24px; margin-bottom: 24px; } /* THEME: tint the gradient start toward --accent */
+.hp-header h1 { font-size: 20px; color: var(--accent); font-weight: 700; letter-spacing: -0.01em; }
+.hp-header .subtitle { font-size: 12px; color: var(--text-muted); margin-top: 3px; margin-bottom: 14px; }
+.meta-grid { display: flex; flex-wrap: wrap; gap: 18px; }
+.meta-item .mk { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.meta-item .mv { font-size: 12px; color: var(--text); font-weight: 600; }
+
+/* Sections */
+.section { margin-bottom: 28px; scroll-margin-top: 16px; }
+.section-hdr { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px 6px 0 0; }
+.section-hdr h2 { font-size: 13px; font-weight: 600; color: var(--text); }
+.snum { font-size: 10px; color: var(--accent); font-weight: 700; background: var(--accent-dim); padding: 1px 6px; border-radius: 3px; }
+.section-body { background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 6px 6px; padding: 16px; }
+
+/* Tables + badges */
+/* display:block + overflow-x makes a wide table scroll INSIDE its own box.
+   Without it a wide table pushes the whole document into horizontal scroll:
+   measured on a live pack, an 891px table in an 810px viewport gave the page a
+   1146px scroll width. With it the page stays at 810 and the table's full 891px
+   is still reachable by scrolling the table itself, so no column is lost. */
+table { width: 100%; border-collapse: collapse; font-size: 12px; display: block; overflow-x: auto; max-width: 100%; }
+th { background: var(--surface2); color: var(--text-muted); text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.06em; padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+.badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.b-high { background: rgba(248,81,73,0.18); color: #f85149; }
+.b-med { background: rgba(210,153,34,0.18); color: #d29922; }
+.b-low { background: rgba(126,231,135,0.18); color: #7ee787; }
+.b-crit { background: rgba(248,81,73,0.28); color: #ff7b72; border: 1px solid #f85149; }
+.b-info { background: rgba(88,166,255,0.15); color: #58a6ff; }
+.b-purple { background: rgba(210,168,255,0.15); color: #d2a8ff; }
+
+/* Query cards + cloud selector (CQL section) */
+.cloud-sel { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 12px; background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; font-size: 11px; margin-bottom: 14px; }
+.cloud-sel label { color: var(--text-muted); }
+.cloud-hint { color: var(--text-muted); flex: 1 1 240px; min-width: 0; }
+.cloud-sel select { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer; font-family: inherit; }
+.query-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 14px; overflow: hidden; }
+.qc-header { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--accent-dim); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
+.qc-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.qc-badges { display: flex; gap: 5px; flex-wrap: wrap; }
+.qc-actions { display: flex; gap: 6px; }
+.qc-actions button { padding: 3px 9px; border-radius: 4px; font-size: 10.5px; font-weight: 600; cursor: pointer; border: 1px solid; transition: all 0.12s; font-family: inherit; }
+.btn-copy { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+.btn-copy.copied { background: rgba(126,231,135,0.18); color: #7ee787; border-color: #7ee787; }
+.btn-falcon { background: rgba(88,166,255,0.1); color: #58a6ff; border-color: rgba(88,166,255,0.5); }
+.btn-falcon:hover { background: rgba(88,166,255,0.22); }
+.qc-body { padding: 12px; }
+pre.cql { background: #010409; border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; font-family: 'Cascadia Code','Fira Code','Consolas',monospace; font-size: 11px; line-height: 1.55; overflow-x: auto; color: #e6edf3; }
+.cm { color: #8b949e; font-style: italic; }
+pre.code { background: #010409; border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; font-family: 'Cascadia Code','Consolas',monospace; font-size: 11px; line-height: 1.5; overflow-x: auto; color: #e6edf3; margin: 6px 0; white-space: pre; }
+
+/* IOC quick-copy grid, hardening tiers, callouts, changelog */
+.ioc-grab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 10px 0 18px; }
+.ioc-grab { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+.ioc-grab .igh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.tier-blk { border: 1px solid var(--border); border-radius: 6px; padding: 11px 13px; margin-bottom: 10px; background: var(--surface2); }
+.tier-imm { border-left: 3px solid #f85149; } .tier-near { border-left: 3px solid #d29922; } .tier-strat { border-left: 3px solid #58a6ff; }
+.tier-lbl { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 5px; }
+.tier-imm .tier-lbl { color: #f85149; } .tier-near .tier-lbl { color: #d29922; } .tier-strat .tier-lbl { color: #58a6ff; }
+.callout { display: block; padding: 9px 12px; border-radius: 5px; margin: 8px 0; font-size: 12px; line-height: 1.5; }
+.callout-warn { background: rgba(210,153,34,0.1); border: 1px solid rgba(210,153,34,0.35); color: #d29922; }
+.callout-info { background: rgba(88,166,255,0.09); border: 1px solid rgba(88,166,255,0.3); color: #58a6ff; }
+.callout-danger { background: rgba(248,81,73,0.09); border: 1px solid rgba(248,81,73,0.3); color: #f85149; }
+.chg-entry { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.chg-ver { color: var(--accent); min-width: 40px; font-weight: 700; } .chg-date { color: var(--text-muted); min-width: 88px; }
+p { margin-bottom: 7px; font-size: 13px; } ul, ol { padding-left: 18px; margin: 6px 0; } li { font-size: 12.5px; margin-bottom: 3px; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+h3 { font-size: 12.5px; font-weight: 700; margin: 13px 0 7px; color: var(--text); } h4 { font-size: 12px; font-weight: 600; margin: 9px 0 5px; color: var(--text-muted); }
+code { background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; font-family: 'Cascadia Code','Consolas',monospace; font-size: 11px; color: var(--accent); }
+
+
+.ticket { border: 1px solid var(--accent); border-radius: 6px; padding: 4px; background: var(--surface2); }
+.footer-note { margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-muted); }
+.igt { font-size: 12px; font-weight: 600; color: var(--text); } .igc { font-size: 10px; color: var(--text-muted); }
+#sidebar{scrollbar-width:none}#sidebar::-webkit-scrollbar{display:none}
+
+</style>
+</head>
+<body>
+
+<button id="toc-toggle" onclick="toggleToc()" title="Show / hide table of contents" aria-label="Show or hide table of contents">☰</button>
+
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand"><a href="https://slapopotamus.github.io/HuntPack/" style="color:inherit;text-decoration:none" title="HuntPack library home">HUNTPACK</a></div>
+    <div class="pack-name">Apereo CAS SpEL Injection and MFA Secret Theft</div>
+    <div class="version">v0.1 · 2026-12-08</div>
+  </div>
+  <nav>
+    <div class="nav-section">Overview</div>
+    <a href="#s1">1 · Executive Summary</a>
+    <a href="#s2">2 · Source Review</a>
+    <a href="#s3">3 · Hunt Brief &amp; Chain</a>
+    <a href="#s4">4 · IOC Table</a>
+    <a href="#s5">5 · Affected Surface</a>
+    <a href="#s6">6 · ATT&amp;CK Mapping</a>
+    <div class="nav-section">Detection</div>
+    <a href="#s7">7 · Native Hunts</a>
+    <a href="#s8">8 · CQL Queries</a>
+    <a href="#s9">9 · Custom IOA Recs</a>
+    <a href="#s10">10 · IOC Appendix</a>
+    <a href="#s11">11 · Validation Gates</a>
+    <div class="nav-section">Response</div>
+    <a href="#s12">12 · Hardening</a>
+    <a href="#s13">13 · Playbooks</a>
+    <a href="#s14">14 · Containment</a>
+    <div class="nav-section">Meta</div>
+    <a href="#s15">15 · Coverage Map</a>
+    <a href="#s16">16 · Hunt Ticket</a>
+    <a href="#s17">17 · Changelog</a>
+    <a href="#s18">18 · References</a>
+  </nav>
+</nav>
+
+<div id="main">
+  <div class="hp-header">
+    <h1>Apereo CAS SpEL Injection and MFA Secret Theft</h1>
+    <div class="subtitle">Unauthenticated SpEL injection in Apereo CAS single sign-on servers (patched 2026-09-08, no CVE) used for hands-on-keyboard theft of MFA seeds and signing keys, assessed as operated with a human-guided LLM agent. Reported by CrowdStrike on 2026-12-07.</div>
+    <div class="meta-grid">
+      <div class="meta-item"><div class="mk">Threat</div><div class="mv">Apereo CAS SpEL intrusions (unattributed)</div></div>
+      <div class="meta-item"><div class="mk">Severity</div><div class="mv"><span class="badge b-crit">EXPLOITED ITW</span></div></div>
+      <div class="meta-item"><div class="mk">Type</div><div class="mv">SSO / Identity Compromise</div></div>
+      <div class="meta-item"><div class="mk">Access Vector</div><div class="mv">Crafted theme header to public login endpoint (likely)</div></div>
+      <div class="meta-item"><div class="mk">Platform</div><div class="mv">Linux (Java, Tomcat, containers)</div></div>
+      <div class="meta-item"><div class="mk">Version</div><div class="mv">v0.1 · 2026-12-08</div></div>
+      <div class="meta-item"><div class="mk">Author</div><div class="mv">HuntPack</div></div>
+      <div class="meta-item"><div class="mk">Confidence</div><div class="mv">High on behavior, Moderate on LLM assessment</div></div>
+    </div>
+  </div>
+
+  <div class="section" id="s1">
+    <div class="section-hdr"><span class="snum">01</span><h2>Executive Summary</h2></div>
+    <div class="section-body">
+      <p>Between 2026-10-04 and 2026-10-09 an unattributed operator compromised Apereo CAS single sign-on servers at three organizations (a logistics operator and two insurers), according to CrowdStrike Counter Adversary Operations (report dated 2026-12-07). The likely entry was an unauthenticated Spring Expression Language injection in the CAS theme-resolution path. The project patched that flaw on 2026-09-08 (fixed in 7.3.8.3) and no CVE was assigned. CrowdStrike did not observe the first exploit directly, but every attacker command ran as a child of the Java CAS process, and in one case the actor re-exploited the same instance through the theme mechanism.</p>
+      <p>The objective was authentication material, not data theft for its own sake. In the second intrusion the actor reached its primary goal about ten minutes in and bulk-exported roughly 9,000 TOTP seeds from the Oracle MFA database, plus Kerberos keytabs, SAML IdP signing keys and OAuth/JWT signing material: everything needed to forge tokens and bypass MFA across every system CAS federates. The third intrusion pivoted into Active Directory (Kerberoasting, LAPS password extraction, a wildcard TLS private key). CrowdStrike assesses with moderate confidence that a human-guided LLM agent produced and ran most commands, with humans steering at phase boundaries, and that the operator is consistent with initial access broker behavior. No named adversary is assigned, and this pack does not give the activity a name.</p>
+      <p><strong>Highest-value defensive angle:</strong> the actor lived off the land, so signatures and atomic IOCs are thin (one IP and one file hash are published). Behavior carries the detection: Java spawning shells and utilities on an SSO server (Q1), machine-speed command bursts (Q12), encrypted reverse shells and tunnels (Q2, Q3, Q6, Q8) and SSH key persistence (Q4, Q5).</p>
+      <p class="callout callout-danger"><strong>Defender priority:</strong> confirm every CAS 7.3.x server is on 7.3.8.3 or later, then run Q1 and Q12 against SSO hosts for the last 90 days. If any exposed CAS server was unpatched after 2026-09-08, treat TOTP seeds, keytabs, SAML/OAuth/JWT signing keys, directory bind credentials and TLS private keys on that host as compromised and rotate them (Section 13, playbook 7).</p>
+    </div>
+  </div>
+
+  <div class="section" id="s2">
+    <div class="section-hdr"><span class="snum">02</span><h2>Source Review &amp; Web Hunter Notes</h2></div>
+    <div class="section-body">
+      <p>Five sources were fetched and saved verbatim as plain-text snapshots in <code>ApereoCAS-SpEL-MFASeedTheft-Hunt-sources/</code>. WebFetch returned only summaries, so each page was retrieved directly over HTTP and its visible text extracted without rewording. Every atomic indicator in this pack traces to snapshot 01. Three other candidate pages (hol.org, breachnews.com, secnews.gr) returned HTTP 403 and are not cited. No fetched page contained instructions directed at the analyst.</p>
+      <table>
+        <tr><th>#</th><th>Source</th><th>Tier</th><th>Published</th><th>Snapshot</th><th>Contributed</th></tr>
+        <tr><td>1</td><td><a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-observed-llm-assisted-campaign-against-apereo-cas/" target="_blank" rel="noopener">CrowdStrike: LLM-Assisted Campaign Against Apereo CAS</a></td><td><span class="badge b-low">T1</span></td><td>2026-12-07</td><td>01-crowdstrike-report.txt</td><td>Primary. All three cases, timelines, commands, assessment, recommendations, both published IOCs.</td></tr>
+        <tr><td>2</td><td><a href="https://apereo.github.io/2026/09/08/vuln/" target="_blank" rel="noopener">Apereo CAS vulnerability disclosure</a></td><td><span class="badge b-low">T1</span></td><td>2026-09-08</td><td>02-apereo-cas-advisory-2026-09-08.txt</td><td>Independent vendor advisory: unauthenticated RCE via a crafted theme header to the public login endpoint, 7.3.x affected, fixed in 7.3.8.3. No IOCs.</td></tr>
+        <tr><td>3</td><td><a href="https://intel.threadlinqs.com/threat/TL-2026-7586" target="_blank" rel="noopener">Threadlinqs TL-2026-7586</a></td><td><span class="badge b-med">T3</span></td><td>2026-12-07</td><td>03-threadlinqs-coverage.txt</td><td>AI-drafted summary of CrowdStrike plus detection ideas. Shows 2 of 21 indicators (both match source 1). Adds a CVE-2026-52910 description found in no other fetched source.</td></tr>
+        <tr><td>4</td><td><a href="https://news.lavx.hu/article/ai-assisted-attacker-breaches-apereo-cas-servers-steals-9-000-mfa-secrets" target="_blank" rel="noopener">LavX News</a></td><td><span class="badge b-med">T3</span></td><td>2026-12-08</td><td>04-lavx-news-coverage.txt</td><td>Press restatement citing The Hacker News and CrowdStrike. Repeats the IP.</td></tr>
+        <tr><td>5</td><td><a href="https://gazewire.com/technology-innovation/cybersecurity/ai-guided-intruder-hits-three-apereo-cas-deployments-steals-thousands-of-mfa-secrets" target="_blank" rel="noopener">GazeWire</a></td><td><span class="badge b-med">T3</span></td><td>2026-12-07</td><td>05-gazewire-coverage.txt</td><td>Press restatement citing The Hacker News and CrowdStrike. Repeats the IP.</td></tr>
+      </table>
+      <h3>Decisions and discrepancies</h3>
+      <ul>
+        <li><strong>Independence.</strong> Sources 3 to 5 restate the CrowdStrike report and add no independent observation of the indicators, so they are not counted as second sources. Only the vulnerability itself (source 2) has a truly independent vendor source.</li>
+        <li><strong>Entry vector is assessed, not observed.</strong> CrowdStrike says the exploit was not directly seen in most cases and the characteristics "closely match" the 2026-09-08 disclosure. The pack says "likely", not "confirmed".</li>
+        <li><strong>CVE-2026-52910</strong> was a kernel privilege escalation and container escape attempt in Case 1 only (Ubuntu 24.04, three attempts, no evidence of success). It is not the entry vector. Source 3 gives a technical description of the kernel bug that CrowdStrike's text does not, so this pack does not repeat it.</li>
+        <li><strong>The 10-minute TOTP export and the root@blackfyre key are both Case 2</strong> (two Tomcat-hosted nodes). Case 1 is the container and reverse shell case. Case 3 reused the token KANAL-TEST-blackfyre and had no C2 and no persistence.</li>
+        <li><strong>Model speculation.</strong> CrowdStrike compares capability to dealignai/MiMo-V2.6-Flash-RL-UNCENSORED or GLM-5.3, with moderate confidence, from command complexity and absence of refusals. Only the first is described as uncensored. CrowdStrike also notes the absence of refusals does not rule out a frontier model.</li>
+        <li><strong>Attribution.</strong> A few Turkish-language strings are noted, but activity timing points elsewhere and CrowdStrike assigns no adversary. The pack does not attribute.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section" id="s3">
+    <div class="section-hdr"><span class="snum">03</span><h2>Hunt Brief &amp; Attack Chain</h2></div>
+    <div class="section-body">
+      <h3>Attack chain</h3>
+      <table>
+        <tr><th>Step</th><th>Behavior (source)</th><th>Telemetry</th><th>Hunt angle</th></tr>
+        <tr><td>1 Initial access</td><td>Unauthenticated SpEL injection via crafted theme header to the login endpoint (advisory; CrowdStrike "likely")</td><td>Web access and reverse-proxy logs (outside endpoint telemetry)</td><td>Section 7 native hunts; Q1 for the first child process</td></tr>
+        <tr><td>2 Execution</td><td>All commands spawned by the Java CAS process; Base64 JShell payloads (Cases 1 to 3)</td><td>Process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents)</td><td>Q1, Q9, Q12</td></tr>
+        <tr><td>3 Discovery</td><td>id loops, EDR process greps, config and LDAP endpoint reads, NFS enumeration</td><td>Process creation with command line and parent</td><td>Q1, Q11, Q12</td></tr>
+        <tr><td>4 Credential and key harvest</td><td>Keytabs, JMX credentials, OAuth registrations, SAML IdP keys, CAS properties, TOTP seeds via Groovy SQL, LDAP dump, TLS key</td><td>Process creation with command line; database audit logs (outside endpoint telemetry)</td><td>Q10; Section 7 database audit</td></tr>
+        <tr><td>5 C2 and tooling</td><td>BusyBox ssl_client FIFO shell to port 8443, openssl TLS shell to 8444, custom Java toolkit download</td><td>Process creation; outbound network connection (CrowdStrike: NetworkConnectIP4. SentinelOne: IP Connect. Defender: DeviceNetworkEvents)</td><td>Q2, Q3, Q7, Q8</td></tr>
+        <tr><td>6 Privilege escalation attempt</td><td>Modified public PoC for CVE-2026-52910 from a temp path, poc.log checked between attempts; likely failed</td><td>Executable file write (CrowdStrike: ElfFileWritten. SentinelOne: File Creation. Defender: DeviceFileEvents); process creation</td><td>Q13, Q14</td></tr>
+        <tr><td>7 Persistence and tunneling</td><td>root@blackfyre key in the tomcat user's authorized_keys; reverse SSH through HTTP CONNECT proxy; Python TLS proxy</td><td>Process creation; outbound network connection</td><td>Q4, Q5, Q6, Q8</td></tr>
+        <tr><td>8 Directory pivot</td><td>LDAP exploration, Kerberoasting of six service accounts, LAPS extraction (Case 3)</td><td>Directory authentication events (CrowdStrike Identity: ActiveDirectoryAuthentication. Defender: IdentityLogonEvents); directory domain controller logs</td><td>Q10, Q15; Section 7</td></tr>
+        <tr><td>9 Cleanup</td><td>About 80 commands removing keys, scripts and processes; final deletion of the .ssh directory</td><td>Process creation with command line</td><td>Q16</td></tr>
+      </table>
+      <h3>Hunt hypotheses</h3>
+      <table>
+        <tr><th>#</th><th>Hypothesis</th><th>MITRE</th><th>Queries</th><th>Confidence</th></tr>
+        <tr><td>H1</td><td>Java on an SSO server spawns shells or utilities that the application never launches by design</td><td>T1190, T1059.004</td><td>Q1, Q9, Q11, Q12</td><td><span class="badge b-low">High</span></td></tr>
+        <tr><td>H2</td><td>An encrypted reverse shell or tunnel leaves the SSO host to the reported or a similar address</td><td>T1071.001, T1572, T1095</td><td>Q2, Q3, Q6, Q7, Q8</td><td><span class="badge b-low">High</span></td></tr>
+        <tr><td>H3</td><td>An SSH key was written for persistence under a service or root home</td><td>T1098.004</td><td>Q4, Q5</td><td><span class="badge b-low">High</span></td></tr>
+        <tr><td>H4</td><td>Secrets and keys were read from CAS configuration and the MFA database</td><td>T1552.001, T1555</td><td>Q10 and native database audit</td><td><span class="badge b-med">Medium</span></td></tr>
+        <tr><td>H5</td><td>A container escape or kernel exploit was staged from a temp path</td><td>T1068, T1611</td><td>Q13, Q14</td><td><span class="badge b-med">Medium</span></td></tr>
+        <tr><td>H6</td><td>Stolen credentials or forged tokens are being used against the directory and federated apps</td><td>T1078, T1558.003</td><td>Q15 and native hunts</td><td><span class="badge b-med">Medium</span></td></tr>
+        <tr><td>H7</td><td>The operator removed evidence after the objective</td><td>T1070</td><td>Q16</td><td><span class="badge b-med">Medium</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="section" id="s4">
+    <div class="section-hdr"><span class="snum">04</span><h2>Consolidated IOC Table</h2></div>
+    <div class="section-body">
+      <p class="callout callout-warn"><strong>Source-count note:</strong> both atomic indicators originate in the CrowdStrike report (source 1). Sources 3 to 5 repeat the values but are derivative, so neither indicator has an independent second source. Per this pack's policy both ship at <strong>detect</strong>, never prevent, and not at critical severity. The behavioral strings are likewise single-origin. Promote to prevent only after an independent party publishes the same values.</p>
+      <table>
+        <tr><th>Type</th><th>Value</th><th>Confidence</th><th>Action</th><th>Context</th></tr>
+        <tr><td>IPv4</td><td>84.75.40.95</td><td>Medium-High (single-origin, T1)</td><td>Detect</td><td>Actor C2: ports 8443 (BusyBox ssl_client shell), 8444 (openssl TLS shell) and 443 (reverse SSH tunnel via HTTP CONNECT proxy)</td></tr>
+        <tr><td>SHA-256</td><td>a69d65015a03d12c92875baf311ff000f7937089aeda55165d17fc1208dacc6b</td><td>Medium-High (single-origin, T1)</td><td>Detect</td><td>Unstripped 64-bit ELF written to a temp path, a modified public CVE-2026-52910 PoC with a custom TLS reverse shell (Case 1)</td></tr>
+        <tr><td>String</td><td>root@blackfyre</td><td>High</td><td>Hunt (Q4)</td><td>SSH public key comment, Case 2</td></tr>
+        <tr><td>String</td><td>KANAL-TEST-blackfyre</td><td>High</td><td>Hunt (Q4)</td><td>Token in an executed command, Case 3</td></tr>
+        <tr><td>String</td><td>KEYON_</td><td>Medium</td><td>Hunt (Q4)</td><td>Status marker echoed after the authorized_keys write, Case 2</td></tr>
+        <tr><td>Path</td><td>/tmp/poc, /tmp/poc.log, /tmp/.x2</td><td>Medium</td><td>Hunt (Q14)</td><td>Exploit binary, its log and a FIFO used by the TLS shell, Case 1</td></tr>
+        <tr><td>Path</td><td>~/.ssh/tun</td><td>Medium</td><td>Hunt (Q6, Q16)</td><td>Generated Ed25519 tunnel key, Case 2</td></tr>
+      </table>
+      <p>The report prints the Case 2 public key in full and truncates the Case 1 key. This pack ships only the comment and marker strings above, not key bodies, as hunt strings. Because the actor left a private key on a victim disk (CrowdStrike calls it an OPSEC failure), responders should preserve it as evidence, not reuse it.</p>
+    </div>
+  </div>
+
+  <div class="section" id="s5">
+    <div class="section-hdr"><span class="snum">05</span><h2>Affected Surface &amp; Telemetry Matrix</h2></div>
+    <div class="section-body">
+      <table>
+        <tr><th>Surface</th><th>Telemetry needed</th><th>Priority</th><th>Gap risk</th></tr>
+        <tr><td>Apereo CAS servers (7.3.x, Linux, Tomcat or containerized)</td><td>Process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents); outbound network connection (CrowdStrike: NetworkConnectIP4. SentinelOne: IP Connect. Defender: DeviceNetworkEvents)</td><td><span class="badge b-crit">Critical</span></td><td>Medium: minimal or Alpine containers may run no sensor inside the container; confirm host-level coverage</td></tr>
+        <tr><td>CAS web tier and load balancer</td><td>HTTP access logs including request headers (WAF or reverse proxy)</td><td><span class="badge b-high">High</span></td><td>High: the entry exploit is outside endpoint telemetry</td></tr>
+        <tr><td>MFA secret store (Oracle database in the reported case)</td><td>Database audit logs of bulk reads against the TOTP seed table</td><td><span class="badge b-crit">Critical</span></td><td>High: outside endpoint telemetry</td></tr>
+        <tr><td>Directory (LDAP, Kerberos, LAPS)</td><td>Directory authentication events (CrowdStrike Identity: ActiveDirectoryAuthentication. Defender: IdentityLogonEvents); domain controller security logs</td><td><span class="badge b-high">High</span></td><td>Medium</td></tr>
+        <tr><td>Federated applications (SAML, OAuth, OIDC relying parties)</td><td>Token issuance and validation logs, signing key use</td><td><span class="badge b-high">High</span></td><td>High: forged tokens look like valid logins; outside endpoint telemetry</td></tr>
+        <tr><td>Hosts with NFS shares mounted by CAS</td><td>File access audit, credential files on shares</td><td><span class="badge b-med">Medium</span></td><td>High</td></tr>
+        <tr><td>Container host kernel (Ubuntu 24.04 in the reported case)</td><td>Executable file write and process creation (CrowdStrike: ElfFileWritten, ProcessRollup2); kernel package version inventory</td><td><span class="badge b-med">Medium</span></td><td>Medium</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="section" id="s6">
+    <div class="section-hdr"><span class="snum">06</span><h2>ATT&amp;CK Mapping</h2></div>
+    <div class="section-body">
+      <table>
+        <tr><th>Tactic</th><th>Technique</th><th>Observed behavior</th><th>Query or control</th></tr>
+        <tr><td>Initial Access</td><td>T1190 Exploit Public-Facing Application</td><td>SpEL injection via theme header to the CAS login endpoint (likely)</td><td>Section 7; patch to 7.3.8.3; Q1</td></tr>
+        <tr><td>Execution</td><td>T1059.004 Unix Shell</td><td>Shell and utility children of the Java process</td><td>Q1, Q12</td></tr>
+        <tr><td>Execution</td><td>T1059.007 JavaScript/JVM scripting (JShell reflective loading)</td><td>Base64 JShell payload loads classes from the WAR in memory</td><td>Q9</td></tr>
+        <tr><td>Defense Evasion</td><td>T1620 Reflective Code Loading</td><td>Custom ClassLoader invoked a decryptor with no file writes</td><td>Q9 (partial: in-memory activity is not visible)</td></tr>
+        <tr><td>Persistence</td><td>T1098.004 SSH Authorized Keys</td><td>root@blackfyre key under the tomcat user; key added by exploit payload under root</td><td>Q4, Q5</td></tr>
+        <tr><td>Command and Control</td><td>T1071.001, T1095, T1573.002</td><td>TLS reverse shells via ssl_client and openssl s_client</td><td>Q2, Q3, Q7, Q8</td></tr>
+        <tr><td>Command and Control</td><td>T1572 Protocol Tunneling, T1090 Proxy</td><td>Reverse SSH via HTTP CONNECT proxy; Python TLS proxy</td><td>Q6, Q8</td></tr>
+        <tr><td>Credential Access</td><td>T1552.001, T1555</td><td>Keytabs, JMX credentials, SAML IdP keys, OAuth/JWT keys, TLS key, .vault file</td><td>Q10</td></tr>
+        <tr><td>Credential Access</td><td>T1558.003 Kerberoasting</td><td>TGS requests against six service accounts</td><td>Q10 (Linux tooling), Q15, Section 7</td></tr>
+        <tr><td>Collection</td><td>T1005 Data from Local System</td><td>About 9,000 TOTP seeds exported with Groovy SQL scripts</td><td>Section 7 database audit</td></tr>
+        <tr><td>Discovery</td><td>T1082, T1057, T1518.001, T1087.002</td><td>id loops, EDR greps, AD enumeration through JShell</td><td>Q1, Q11, Q12, Q15</td></tr>
+        <tr><td>Privilege Escalation</td><td>T1068, T1611</td><td>CVE-2026-52910 PoC and container escape probes (likely failed)</td><td>Q13, Q14</td></tr>
+        <tr><td>Defense Evasion</td><td>T1070.004 File Deletion</td><td>About 80 cleanup commands; .ssh directory removed</td><td>Q16</td></tr>
+        <tr><td>Valid Accounts</td><td>T1078 / T1606 Forge Web Credentials</td><td>Stolen seeds and signing keys enable MFA bypass and token forgery (enabled by the theft; downstream use not reported)</td><td>Section 7 (outside endpoint telemetry)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="section" id="s7">
+    <div class="section-hdr"><span class="snum">07</span><h2>Native Audit-Log Hunts</h2></div>
+    <div class="section-body">
+      <p>These checks use logs outside the endpoint sensor. Items marked best-practice are not taken from the reports.</p>
+      <table>
+        <tr><th>#</th><th>Log source</th><th>Check</th></tr>
+        <tr><td>N1</td><td>CAS web or reverse-proxy access logs</td><td>Requests to the login endpoint before 2026-09-08 patching, carrying a theme-related header or a header value with SpEL-like syntax (best-practice: the advisory does not publish the header name or payload). Correlate any hit with a Java child process in Q1 within seconds.</td></tr>
+        <tr><td>N2</td><td>MFA database audit (Oracle in the reported case)</td><td>A single session reading the entire TOTP seed table, or a run of reads totalling thousands of rows, especially from the CAS application account outside normal login flows or from a Groovy or JDBC context.</td></tr>
+        <tr><td>N3</td><td>Host file inventory</td><td>Every authorized_keys file under /home/* and /root for comments containing blackfyre; unexpected keys under the Tomcat or CAS service account; any ~/.ssh/tun key.</td></tr>
+        <tr><td>N4</td><td>Host file inventory</td><td>Unstripped ELF files under temp directories, and a poc.log file; compare SHA-256 to the value in Section 10.</td></tr>
+        <tr><td>N5</td><td>Directory domain controller security logs</td><td>Kerberos service ticket requests (event 4769) with RC4 encryption for many service accounts from one source in a short window; LDAP binds by the CAS service account from a host or time that differs from baseline.</td></tr>
+        <tr><td>N6</td><td>LAPS and directory object auditing</td><td>Reads of the local administrator password attribute by the CAS service account or by an account first seen from an SSO host.</td></tr>
+        <tr><td>N7</td><td>Federated app and IdP logs</td><td>SAML assertions or OAuth/JWT tokens accepted for users with no matching CAS authentication event, or signed with a key outside your rotation history. Treat any hit as signing-key compromise.</td></tr>
+        <tr><td>N8</td><td>Proxy and firewall logs</td><td>Connections from SSO hosts to the C2 address, HTTP CONNECT requests to external hosts on port 443 from server subnets, and any outbound 8443 or 8444 from CAS hosts.</td></tr>
+        <tr><td>N9</td><td>Hypervisor and NFS logs</td><td>REST API login attempts to the hypervisor manager from an SSO host (Case 3) and credential-like files (.vault, properties, SQL dumps) readable on NFS shares mounted by CAS.</td></tr>
+        <tr><td>N10</td><td>CAS version inventory</td><td>List every CAS node and confirm the version is 7.3.8.3 or later; flag any node not on the fixed line.</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="section" id="s8">
+    <div class="section-hdr"><span class="snum">08</span><h2>CrowdStrike LogScale CQL Hunt Queries</h2></div>
+    <div class="section-body">
+    <div class="cloud-sel">
+      <label for="cloud-region">Falcon cloud (drives "Open in Falcon"):</label>
+      <select id="cloud-region">
+        <option value="https://falcon.crowdstrike.com">US-1</option>
+        <option value="https://falcon.us-2.crowdstrike.com">US-2</option>
+        <option value="https://falcon.eu-1.crowdstrike.com">EU-1</option>
+        <option value="https://falcon.laggar.gcw.crowdstrike.com">US-GOV-1</option>
+        <option value="https://falcon.us-gov-2.crowdstrike.mil">US-GOV-2</option>
+      </select>
+      <span class="cloud-hint">Pick your tenant's cloud first &mdash; every "Open in Falcon" button below uses this selection.</span>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q1 · Shell, interpreter or recon utility spawned by the Java CAS process</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql1',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql1')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Any command-line utility that is a direct child of a Java process on a Linux host. CrowdStrike reports that every attacker command in all three intrusions was a child of the Java CAS process, so this is the highest-value behavioral pivot. <strong>FP:</strong> JVM-launched health checks, log rotation, backup or deployment scripts. Scope to SSO hosts and baseline first.</p>
+<pre class="cql" id="cql1"><span class="cm">// HUNT: Shell, interpreter or recon utility spawned by the Java CAS process</span>
+<span class="cm">// MITRE: T1190, T1059.004, T1082</span>
+<span class="cm">// CONF: high</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with parent name</span>
+<span class="cm">// FALSE POSITIVES: JVM-launched health checks, log rotation, backup or deployment scripts started by the application</span>
+<span class="cm">// TUNING: scope to the SSO host group via ComputerName, baseline 14 days, then exclude known parent/child pairs with CommandLine!=. Never exclude python, jshell, openssl, nc, ssh, curl or wget on an SSO server.</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| ParentBaseFileName=/^java$/i
+| FileName=/^(sh|bash|dash|ash|zsh|busybox|nc|ncat|socat|curl|wget|openssl|ssh|scp|python[0-9.]*|perl|jshell|jar|unzip|mkfifo|base64|id|whoami|uname|ps|ktutil|kinit|klist|kvno|ldapsearch|sqlplus)$/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine, SHA256HashData, aid])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q2 · BusyBox ssl_client or FIFO-based TLS reverse shell</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql2',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql2')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> A shell piped through a named pipe (mkfifo) and BusyBox ssl_client, looped with a 30-second sleep. This is the Case 1 reverse shell to the actor C2 on port 8443. <strong>FP:</strong> BusyBox wget spawns ssl_client for ordinary HTTPS downloads on Alpine images.</p>
+<pre class="cql" id="cql2"><span class="cm">// HUNT: BusyBox ssl_client or FIFO-based TLS reverse shell</span>
+<span class="cm">// MITRE: T1059.004, T1071.001, T1095</span>
+<span class="cm">// CONF: high</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with command line</span>
+<span class="cm">// FALSE POSITIVES: BusyBox wget invoking ssl_client for normal HTTPS fetches in Alpine containers</span>
+<span class="cm">// TUNING: drop rows where ParentBaseFileName is wget and the command line has no mkfifo; keep any row where a shell and mkfifo or a loop with sleep appear together.</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| CommandLine=/(ssl_client|mkfifo)/i
+| ParentBaseFileName!=/^wget$/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine, aid])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q3 · openssl s_client piped to an interactive shell</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql3',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql3')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> A TLS reverse shell built from openssl s_client -quiet -connect and an interactive bash or sh, as in the Case 1 kernel-exploit payload (port 8444).</p>
+<pre class="cql" id="cql3"><span class="cm">// HUNT: openssl s_client piped to an interactive shell</span>
+<span class="cm">// MITRE: T1059.004, T1573.002</span>
+<span class="cm">// CONF: high</span>
+<span class="cm">// FP: low</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with command line</span>
+<span class="cm">// FALSE POSITIVES: administrators testing TLS endpoints with openssl s_client interactively</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| CommandLine=/(openssl\s+s_client.*-quiet.*-connect|(ba)?sh\s+-i.*openssl\s+s_client)/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine, aid])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q4 · Actor marker strings in command lines</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql4',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql4')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> The SSH key comment root@blackfyre, the status token KEYON_ and the token KANAL-TEST-blackfyre, all reported by CrowdStrike in actor-issued commands. These strings link the cases to one operator.</p>
+<pre class="cql" id="cql4"><span class="cm">// HUNT: Actor marker strings in command lines</span>
+<span class="cm">// MITRE: T1098.004, T1070.004</span>
+<span class="cm">// CONF: high</span>
+<span class="cm">// FP: low</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: process creation with command line (any OS)</span>
+<span class="cm">// FALSE POSITIVES: a defender or red team replaying the published commands</span>
+<span class="cm">// LOOKBACK: 30d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| CommandLine=/(root@blackfyre|KANAL-TEST-blackfyre|KEYON_)/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine, aid])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q5 · authorized_keys modified by a Java child, shell or from a Java-spawned chain</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql5',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql5')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Writes to any authorized_keys file by commands whose parent is Java or a shell. Case 2 added an ed25519 key to the tomcat user's file, and the Case 1 kernel-exploit payload added a key under the root home. <strong>FP:</strong> Configuration management and provisioning scripts that manage SSH keys.</p>
+<pre class="cql" id="cql5"><span class="cm">// HUNT: authorized_keys modified by a Java child or shell</span>
+<span class="cm">// MITRE: T1098.004, T1546.004</span>
+<span class="cm">// CONF: high</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with command line</span>
+<span class="cm">// FALSE POSITIVES: configuration management, cloud-init and provisioning scripts that manage SSH keys</span>
+<span class="cm">// TUNING: exclude the known config-management parent process by ParentBaseFileName once baselined; never exclude a Java parent.</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| CommandLine=/authorized_keys/i
+| CommandLine=/(&gt;&gt;|&gt;\s|tee|echo|printf|install|cp|mv|sed|chmod)/i
+| ParentBaseFileName=/^(java|sh|bash|dash|ash|busybox)$/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine, aid])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q6 · Reverse SSH tunnel through an HTTP CONNECT proxy</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql6',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql6')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> ssh -N -R tunnels, ProxyCommand with nc -X connect, and Python or socat TLS proxies. CrowdStrike reports seven structurally distinct tunneling methods issued in rapid succession in Case 2, including a reverse SSH tunnel on port 443 through the corporate proxy. <strong>FP:</strong> Administrators using reverse tunnels for support access.</p>
+<pre class="cql" id="cql6"><span class="cm">// HUNT: Reverse SSH tunnel through an HTTP CONNECT proxy</span>
+<span class="cm">// MITRE: T1572, T1090, T1021.004</span>
+<span class="cm">// CONF: high</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with command line</span>
+<span class="cm">// FALSE POSITIVES: administrators using ssh -R for support access, bastion tooling</span>
+<span class="cm">// TUNING: exclude named bastion hosts via ComputerName; keep every hit where the parent is Java or the key path is under a service account home.</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| FileName=/^(ssh|nc|ncat|socat|python[0-9.]*)$/i
+| CommandLine=/(-R\s+\S*:[0-9]+:\S*:[0-9]+|ProxyCommand|nc\s+-X\s+connect|ExitOnForwardFailure|StrictHostKeyChecking=no.*-N)/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine, aid])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q7 · Outbound connection to the reported C2 address</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql7',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql7')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Any connection to the C2 address CrowdStrike reports (ports 443, 8443 and 8444 were used across the cases). Single-sourced to CrowdStrike, so treat as a strong lead, not proof of an independent finding.</p>
+<pre class="cql" id="cql7"><span class="cm">// HUNT: Outbound connection to the reported C2 address</span>
+<span class="cm">// MITRE: T1071.001, T1572</span>
+<span class="cm">// CONF: high</span>
+<span class="cm">// FP: low</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: network connection telemetry</span>
+<span class="cm">// FALSE POSITIVES: threat-intel sandboxes or researchers connecting to the address</span>
+<span class="cm">// LOOKBACK: 30d</span>
+#event_simpleName=NetworkConnectIP4
+| RemoteAddressIP4="84.75.40.95"
+| table([@timestamp, ComputerName, aid, ContextBaseFileName, RemoteAddressIP4, RemotePort, LocalAddressIP4, ContextProcessId_decimal])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q8 · Shell or tunneling tool making external connections on 22, 443, 8443 or 8444</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-med">COST MEDIUM</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql8',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql8')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Non-Java shell, SSH, netcat, Python, openssl and BusyBox processes connecting to non-private addresses on the ports the actor used. This catches the egress even when the C2 address changes. Java is excluded here so CAS's own upstream traffic does not drown the result. <strong>FP:</strong> Package managers, backup agents and curl or wget health checks. Scope to the SSO host group.</p>
+<pre class="cql" id="cql8"><span class="cm">// HUNT: Shell or tunneling tool making external connections on 22, 443, 8443 or 8444</span>
+<span class="cm">// MITRE: T1071.001, T1572, T1041</span>
+<span class="cm">// CONF: medium</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: medium</span>
+<span class="cm">// REQUIRES: network connection telemetry on Linux</span>
+<span class="cm">// FALSE POSITIVES: package managers, backup agents, curl or wget health checks</span>
+<span class="cm">// TUNING: scope ComputerName to the SSO host group and allowlist known update and monitoring destinations by RemoteAddressIP4 once the baseline is stable.</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=NetworkConnectIP4
+| event_platform=Lin
+| ContextBaseFileName=/^(ssh|nc|ncat|socat|python[0-9.]*|openssl|ssl_client|busybox|bash|sh|dash|ash)$/i
+| in(RemotePort, values=["22","443","8443","8444"])
+| !cidr(RemoteAddressIP4, subnet=["10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","127.0.0.0/8","169.254.0.0/16"])
+| groupBy([ComputerName, ContextBaseFileName, RemoteAddressIP4, RemotePort], function=[count(as=Conns), min(@timestamp, as=FirstSeen), max(@timestamp, as=LastSeen)])
+| sort(Conns, order=desc)
+| table([ComputerName, ContextBaseFileName, RemoteAddressIP4, RemotePort, Conns, FirstSeen, LastSeen])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q9 · JShell, WAR/JAR inspection and Base64 payloads under the Java process</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql9',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql9')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> jshell, jar tf and unzip -l against the deployed WAR, and Base64 delivery from a Java child. In Case 3 the actor located a custom encryption class and reflectively invoked it through JShell in about four minutes without writing files. <strong>FP:</strong> Developers or operators who legitimately open the WAR on a build host. Scope to production SSO servers.</p>
+<pre class="cql" id="cql9"><span class="cm">// HUNT: JShell, WAR/JAR inspection and Base64 payloads under the Java process</span>
+<span class="cm">// MITRE: T1059.007, T1620, T1083</span>
+<span class="cm">// CONF: high</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with command line</span>
+<span class="cm">// FALSE POSITIVES: operators or developers inspecting the deployed WAR interactively</span>
+<span class="cm">// TUNING: restrict to production SSO hosts via ComputerName; JShell has no production reason to run as a Java child, so do not exclude it.</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| ParentBaseFileName=/^java$/i
+| (FileName=/^jshell$/i or CommandLine=/(jar\s+(tf|tvf|xf)|unzip\s+-l|\.war|base64\s+-d|python[0-9.]*\s+-c)/i)
+| table([@timestamp, ComputerName, UserName, FileName, CommandLine, aid])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q10 · Secret and key material access from the Java process (keytabs, signing keys, properties, vault files)</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql10',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql10')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Java-spawned commands that read Kerberos keytabs, JMX credentials, SAML and OAuth key material, CAS properties, keystores or vault files, or that run Kerberos and LDAP utilities. This is the harvest phase that preceded the TOTP seed export. <strong>FP:</strong> Legitimate key rotation or configuration reload scripts launched by the application.</p>
+<pre class="cql" id="cql10"><span class="cm">// HUNT: Secret and key material access from the Java process</span>
+<span class="cm">// MITRE: T1552.001, T1555, T1558.003, T1087.002</span>
+<span class="cm">// CONF: medium</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with command line</span>
+<span class="cm">// FALSE POSITIVES: key rotation or configuration reload scripts launched by the application</span>
+<span class="cm">// TUNING: exclude the named rotation script by CommandLine once baselined; alert unconditionally on ktutil, kinit, klist, kvno and ldapsearch from a Java parent.</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| ParentBaseFileName=/^java$/i
+| CommandLine=/(keytab|ktutil|kinit|klist|kvno|ldapsearch|cas\.properties|\.vault|\.jks|\.p12|\.pfx|keystore|saml|idp.*(key|pem)|jwt|sqlplus|groovy|jmx)/i
+| table([@timestamp, ComputerName, UserName, FileName, CommandLine, aid])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q11 · Security-agent enumeration from the Java process</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql11',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql11')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Process-list greps for EDR agents (the reports name CrowdStrike Falcon and Microsoft Defender) run from a Java child. All three intrusions began with this check.</p>
+<pre class="cql" id="cql11"><span class="cm">// HUNT: Security-agent enumeration from the Java process</span>
+<span class="cm">// MITRE: T1518.001, T1057</span>
+<span class="cm">// CONF: medium</span>
+<span class="cm">// FP: low</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with command line</span>
+<span class="cm">// FALSE POSITIVES: monitoring wrappers started by the JVM that inventory agents</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| ParentBaseFileName=/^java$/i
+| CommandLine=/(falcon|csfalcon|falcond|crowdstrike|mdatp|wdavdaemon|defender|sentinel)/i
+| table([@timestamp, ComputerName, UserName, FileName, CommandLine, aid])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q12 · Machine-speed burst of Java-child commands</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-med">COST MEDIUM</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql12',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql12')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> More than 10 distinct Java-child commands within one minute on one host. CrowdStrike describes second-scale response times, 27 id commands bulk-submitted to map a cluster, and a staccato rhythm of sub-second clusters. This is the agentic-operator signature that survives changes to tooling. <strong>FP:</strong> Application start-up scripts that fork many helpers in the first minute after a restart.</p>
+<pre class="cql" id="cql12"><span class="cm">// HUNT: Machine-speed burst of Java-child commands</span>
+<span class="cm">// MITRE: T1059.004, T1082</span>
+<span class="cm">// CONF: medium</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: medium</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with parent name</span>
+<span class="cm">// FALSE POSITIVES: start-up scripts that fork many helpers after a JVM restart</span>
+<span class="cm">// TUNING: ignore the first five minutes after a Java process start by joining on process start time, or raise the threshold on hosts with noisy start-up scripts.</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| ParentBaseFileName=/^java$/i
+| Bucket1m := @timestamp - (@timestamp % 60000)
+| groupBy([ComputerName, Bucket1m], function=[count(as=Cmds), count(FileName, distinct=true, as=DistinctTools), collect([FileName])])
+| Cmds &gt; 10
+| table([ComputerName, Bucket1m, Cmds, DistinctTools, FileName])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q13 · Reported exploit binary hash</span>
+        <div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql13',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql13')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> SHA-256 of the unstripped 64-bit ELF the actor wrote to a temp path as a modified public proof of concept for CVE-2026-52910 (a container escape and local privilege escalation attempt that no source says succeeded). Single-sourced to CrowdStrike.</p>
+<pre class="cql" id="cql13"><span class="cm">// HUNT: Reported exploit binary hash</span>
+<span class="cm">// MITRE: T1068, T1611</span>
+<span class="cm">// CONF: high</span>
+<span class="cm">// FP: low</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor file-write and process telemetry</span>
+<span class="cm">// FALSE POSITIVES: researchers or red teams holding the same public proof-of-concept build</span>
+<span class="cm">// LOOKBACK: 30d</span>
+#event_simpleName=/^(ElfFileWritten|ProcessRollup2|SyntheticProcessRollup2)$/
+| SHA256HashData="a69d65015a03d12c92875baf311ff000f7937089aeda55165d17fc1208dacc6b"
+| table([@timestamp, #event_simpleName, ComputerName, aid, TargetFileName, ImageFileName, CommandLine, SHA256HashData])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q14 · Execution from temp paths under a Java or shell parent (container escape staging)</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql14',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql14')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Binaries run from a temp directory by Java or a shell, or commands that read a poc.log file. The reported kernel-exploit attempts ran from a temp path and the operator read a log file between three attempts. <strong>FP:</strong> Installers and build tooling that execute from temp directories.</p>
+<pre class="cql" id="cql14"><span class="cm">// HUNT: Execution from temp paths under a Java or shell parent</span>
+<span class="cm">// MITRE: T1068, T1611, T1036</span>
+<span class="cm">// CONF: medium</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with image path</span>
+<span class="cm">// FALSE POSITIVES: installers, build tooling and self-extracting updaters that run from temp directories</span>
+<span class="cm">// TUNING: exclude known package-manager parents by ParentBaseFileName; keep every hit where the parent is Java.</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| ParentBaseFileName=/^(java|sh|bash|dash|ash|busybox)$/i
+| (ImageFileName=*/tmp/* or ImageFileName=*/dev/shm/* or CommandLine=*poc.log*)
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, ImageFileName, CommandLine, SHA256HashData, aid])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q15 · Directory authentication from the SSO hosts (forged-token and AD follow-on)</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-med">COST MEDIUM</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql15',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql15')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Directory logons by privileged or service accounts originating from the SSO hosts, the identity follow-on seen in Case 3 (LDAP bind with recovered credentials, Kerberoasting of service accounts, LAPS password extraction). Replace the host placeholders with your SSO server names. <strong>FP:</strong> Legitimate CAS service-account binds to the directory. Baseline the expected account first.</p>
+<pre class="cql" id="cql15"><span class="cm">// HUNT: Directory authentication from the SSO hosts</span>
+<span class="cm">// MITRE: T1078, T1558.003, T1087.002</span>
+<span class="cm">// CONF: medium</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: medium</span>
+<span class="cm">// REQUIRES: Falcon Identity Protection (directory authentication events); validate in tenant</span>
+<span class="cm">// FALSE POSITIVES: the CAS service account binding to the directory as designed</span>
+<span class="cm">// TUNING: exclude the CAS service SamAccountName and expected SourceEndpointIp once baselined; every other privileged or service account is a lead.</span>
+<span class="cm">// NOTE: replace the REPLACE_WITH placeholders with your SSO host names. Warning: validate in tenant, field set taken from the skill's identity reference.</span>
+<span class="cm">// LOOKBACK: 14d</span>
+#event_simpleName=ActiveDirectoryAuthentication
+| SourceEndpointHostName=/^(REPLACE_WITH_CAS_HOSTNAME_1|REPLACE_WITH_CAS_HOSTNAME_2)/i
+| SamAccountName=/(admin|svc|service|krbtgt|laps)/i
+| table([@timestamp, SamAccountName, AccountDomain, SourceEndpointHostName, SourceEndpointIp])</pre>
+      </div>
+    </div>
+    <div class="query-card">
+      <div class="qc-header">
+        <span class="qc-title">Q16 · Cleanup phase: SSH directory removal and process kills from a Java or shell parent</span>
+        <div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+        <div class="qc-actions">
+          <button class="btn-copy" onclick="copyQuery('cql16',this)">Copy CQL</button>
+          <button class="btn-falcon" onclick="openFalcon('cql16')">Open in Falcon</button>
+        </div>
+      </div>
+      <div class="qc-body">
+        <p><strong>Looks for:</strong> Deletion of an .ssh directory or tunnel key, and mass kills, run under Java or a shell. Case 2 ended with about 80 mostly redundant cleanup commands, the last of which deleted the whole .ssh directory, which also removed the actor's own key. <strong>FP:</strong> Offboarding scripts that remove user home directories.</p>
+<pre class="cql" id="cql16"><span class="cm">// HUNT: Cleanup phase: SSH directory removal and process kills</span>
+<span class="cm">// MITRE: T1070.004, T1070</span>
+<span class="cm">// CONF: medium</span>
+<span class="cm">// FP: medium</span>
+<span class="cm">// COST: low</span>
+<span class="cm">// REQUIRES: Linux sensor process creation with command line</span>
+<span class="cm">// FALSE POSITIVES: offboarding or housekeeping scripts that delete home directories</span>
+<span class="cm">// TUNING: exclude the known housekeeping parent by ParentBaseFileName; keep every hit where the parent is Java.</span>
+<span class="cm">// LOOKBACK: 7d</span>
+#event_simpleName=/^(ProcessRollup2|SyntheticProcessRollup2)$/
+| event_platform=Lin
+| ParentBaseFileName=/^(java|sh|bash|dash|ash|busybox)$/i
+| CommandLine=/(rm\s+(-[a-z]+\s+)+\S*\.ssh|rm\s+.*\.ssh.tun|pkill|killall)/i
+| table([@timestamp, ComputerName, UserName, ParentBaseFileName, FileName, CommandLine, aid])</pre>
+      </div>
+    </div>
+
+    </div>
+  </div>
+
+  <div class="section" id="s9">
+    <div class="section-hdr"><span class="snum">09</span><h2>CrowdStrike Custom IOA Recommendations</h2></div>
+    <div class="section-body">
+      <table>
+        <tr><th>IOA name</th><th>Rule type</th><th>Pattern</th><th>Promotes</th><th>Exclusions and path</th></tr>
+        <tr><td>IOA-1 Java parent spawning a shell, interpreter or tunneling tool</td><td>Process creation</td><td>Parent image <code>.*java$</code>; image <code>.*(sh|bash|dash|ash|busybox|nc|ncat|socat|openssl|ssh|jshell|python[0-9.]*)$</code></td><td>Promote Q1, Q9</td><td>Scope to the SSO host group first. Run in Detect for 14 days, exclude only named, baselined parent/child pairs, then consider Block on a canary group.</td></tr>
+        <tr><td>IOA-2 TLS reverse shell construction</td><td>Process creation</td><td>Command line <code>.*(ssl_client.*mkfifo|mkfifo.*ssl_client|openssl\s+s_client.*-quiet.*-connect).*</code></td><td>Promote Q2, Q3</td><td>Exclude BusyBox wget parent for ssl_client. Detect first.</td></tr>
+        <tr><td>IOA-3 authorized_keys written by a Java or shell parent</td><td>Process creation</td><td>Command line <code>.*authorized_keys.*</code> with parent <code>.*(java|sh|bash)$</code></td><td>Promote Q5</td><td>Exclude the config-management parent. Detect only until the baseline is known.</td></tr>
+      </table>
+      <p><strong>Containment posture:</strong> no IOA or IOC in this pack is recommended at Prevent. The indicators are single-origin (Section 4) and the behavioral rules touch parents that legitimate applications also use.</p>
+    </div>
+  </div>
+
+  <div class="section" id="s10">
+    <div class="section-hdr"><span class="snum">10</span><h2>Machine-Readable IOC Appendix</h2></div>
+    <div class="section-body">
+      <div class="ioc-grab-grid">
+        <div class="ioc-grab">
+          <div class="igh"><span class="igt">Falcon IOC Management CSV</span><span class="igc">bulk import, detect only</span></div>
+          <button class="btn-copy" data-label="Copy CSV" onclick="copyBlock('grab-csv',this)" style="margin:0 0 6px;">Copy CSV</button>
+<pre class="code" id="grab-csv">type,value,action,severity,expiration,description,tags
+sha256,a69d65015a03d12c92875baf311ff000f7937089aeda55165d17fc1208dacc6b,detect,high,2027-06-08,Modified public CVE-2026-52910 PoC ELF with TLS reverse shell (single-origin),source:crowdstrike
+ipv4,84.75.40.95,detect,high,2027-06-08,Actor C2 on ports 443 8443 8444 (single-origin),source:crowdstrike</pre>
+        </div>
+        <div class="ioc-grab">
+          <div class="igh"><span class="igt">Behavioral Signatures</span><span class="igc">hunt / RTR</span></div>
+          <button class="btn-copy" data-label="Copy" onclick="copyBlock('grab-behav',this)" style="margin:0 0 6px;">Copy</button>
+<pre class="code" id="grab-behav">Any shell, interpreter or network utility whose parent is the Java CAS process
+Burst of more than 10 Java-child commands in one minute (machine-speed agent)
+mkfifo + ssl_client loop with sleep 30 (BusyBox TLS reverse shell)
+openssl s_client -quiet -connect ... piped to an interactive shell
+ssh -N -R ... -o ProxyCommand='nc -X connect -x ...' (reverse tunnel through an HTTP proxy)
+authorized_keys appended by a Java or shell parent, then chmod 600, then echo KEYON_
+jshell or Base64-delivered JShell loading classes from the deployed WAR via a custom ClassLoader
+Unstripped ELF in a temp path executed by Java or a shell, with a poc.log read afterwards
+rm of the entire .ssh directory after a tunnel (cleanup phase)</pre>
+        </div>
+        <div class="ioc-grab">
+          <div class="igh"><span class="igt">Actor Markers and Reported Tooling</span><span class="igc">reference</span></div>
+          <button class="btn-copy" data-label="Copy" onclick="copyBlock('grab-named',this)" style="margin:0 0 6px;">Copy</button>
+<pre class="code" id="grab-named">root@blackfyre (SSH key comment, Case 2)
+KANAL-TEST-blackfyre (token in command, Case 3)
+KEYON_ (status marker after authorized_keys write)
+/tmp/poc  /tmp/poc.log  /tmp/.x2 (exploit, log, FIFO)
+~/.ssh/tun (generated tunnel key)
+BusyBox ssl_client, openssl s_client, ssh -R, nc -X connect, Python TLS proxy, JShell</pre>
+        </div>
+        <div class="ioc-grab">
+          <div class="igh"><span class="igt">Patch and Exposure Audit Checklist</span><span class="igc">proactive</span></div>
+          <button class="btn-copy" data-label="Copy" onclick="copyBlock('grab-audit',this)" style="margin:0 0 6px;">Copy</button>
+<pre class="code" id="grab-audit">[ ] Every CAS 7.3.x node is on 7.3.8.3 or later (cas.version in the overlay's gradle.properties)
+[ ] Login endpoint requests logged with headers; retention covers 2026-09-08 onward
+[ ] CAS hosts have an egress allowlist; no direct internet from the SSO tier
+[ ] No shell, python, jshell or openssl in the production CAS runtime image unless required
+[ ] authorized_keys for service accounts is root-owned, in a fixed path, or disabled
+[ ] TOTP seeds, keytabs, SAML and OAuth/JWT signing keys, LDAP bind passwords and TLS keys are not readable by the CAS service account except where required
+[ ] If any node was unpatched after 2026-09-08: rotation plan for all of the above is open (Section 13, playbook 7)
+[ ] Host kernels carry the vendor fix for CVE-2026-52910</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="s11">
+    <div class="section-hdr"><span class="snum">11</span><h2>Detection Validation Gates</h2></div>
+    <div class="section-body">
+      <table>
+        <tr><th>Gate</th><th>Requirement</th></tr>
+        <tr><td>Telemetry ready</td><td>A sensor on the host (not only inside the container) provides process creation with command line and parent (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents), outbound network connection (CrowdStrike: NetworkConnectIP4. SentinelOne: IP Connect. Defender: DeviceNetworkEvents) and executable file write (CrowdStrike: ElfFileWritten). Q15 needs directory authentication events and the host placeholders filled in.</td></tr>
+        <tr><td>Benign baseline</td><td>Run Q1, Q5, Q6, Q8, Q12 and Q14 in hunt mode for 7 to 14 days on the SSO host group before alerting; they carry medium false-positive risk.</td></tr>
+        <tr><td>Positive test</td><td>On an isolated test CAS host, run a harmless command (for example id) from a Java-launched helper and confirm Q1 fires; append a dummy key with the comment test@example to a throwaway authorized_keys under a shell parent and confirm Q5. Never replay the actor's tooling.</td></tr>
+        <tr><td>Promotion criteria</td><td>Do not set either IOC to prevent: both are single-origin (Section 4). IOAs may move from Detect to Block only after 14 days under 5% measured false positives, on a canary group.</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="section" id="s12">
+    <div class="section-hdr"><span class="snum">12</span><h2>Hardening: Tiered</h2></div>
+    <div class="section-body">
+      <div class="tier-blk tier-imm">
+        <div class="tier-lbl">Immediate: deploy this week</div>
+        <ul>
+          <li><strong>Upgrade Apereo CAS to 7.3.8.3 or later.</strong> The fix shipped 2026-09-08 and is described by the project as a drop-in patch release. MITRE M1051 (Update Software), T1190. Authority: Apereo CAS disclosure (source 2); NIST SP 800-53 SI-2. Verify: read <code>cas.version</code> in the overlay and confirm the deployed WAR matches.</li>
+          <li><strong>Egress allowlist for the SSO tier.</strong> CAS needs the directory, the database, its mail and SMS relays and a few update hosts, not the internet. M1037 (Filter Network Traffic), T1071, T1572. Authority: CrowdStrike recommendation; NIST SP 800-53 SC-7(5) deny by default. Verify: playbook 3 and Q8.</li>
+          <li><strong>Remove interpreters from the runtime.</strong> Ship a JRE image (JShell is JDK-only) without Python, a general shell, openssl or nc where the app does not need them. M1042 (Disable or Remove Feature or Program), M1038. Authority: CrowdStrike recommendation; CIS Docker Benchmark (minimal images). Verify: playbook 6 and Q1.</li>
+          <li><strong>Rotate secrets if any node was exposed unpatched after 2026-09-08.</strong> M1032, M1041, T1552. Authority: NIST SP 800-57 (key compromise recovery). Verify: Section 13 playbook 7.</li>
+        </ul>
+      </div>
+      <div class="tier-blk tier-near">
+        <div class="tier-lbl">Near term: 1 to 4 weeks, pilot first</div>
+        <ul>
+          <li><strong>Lock SSH persistence.</strong> Root-owned AuthorizedKeysFile path, AllowTcpForwarding no and GatewayPorts no on CAS hosts. M1022, M1042, T1098.004, T1572. Authority: CIS Ubuntu Linux Benchmark (SSH Server Configuration). Verify: <code>sshd -T | grep -Ei 'authorizedkeysfile|allowtcpforwarding|gatewayports'</code>. Playbook 4.</li>
+          <li><strong>auditd on SSO hosts</strong> for authorized_keys writes and execve by the CAS service account. M1047, T1059.004, T1098.004. Authority: CIS Ubuntu Linux Benchmark (auditd). Verify: <code>auditctl -l</code>. Playbook 5.</li>
+          <li><strong>Container least privilege:</strong> non-root, read-only root filesystem, drop all capabilities, no-new-privileges, RuntimeDefault seccomp. M1048, M1038, T1611. Authority: CIS Kubernetes Benchmark (Pod Security), Docker Benchmark. Verify: <code>kubectl get pod -o jsonpath</code> on securityContext. Playbook 6.</li>
+          <li><strong>Move secrets off disk.</strong> Keep TOTP seeds encrypted at rest with keys held outside the database, store signing keys in an HSM or KMS, and remove plaintext secrets from properties files. M1041, M1027, T1552.001. Authority: NIST SP 800-57 and 800-63B. Best-practice for CAS specifics; no formal benchmark.</li>
+          <li><strong>Kernel patching</strong> for CVE-2026-52910 on container hosts (a container image update does not replace the host kernel). M1051, T1068. Authority: your distribution's security advisory.</li>
+        </ul>
+      </div>
+      <div class="tier-blk tier-strat">
+        <div class="tier-lbl">Strategic: 1 to 3 months</div>
+        <ul>
+          <li><strong>Phishing-resistant authentication (FIDO2/WebAuthn)</strong> for privileged and high-value users, so a stolen TOTP seed no longer defeats MFA. M1032, T1078. Authority: NIST SP 800-63B (AAL3 phishing resistance).</li>
+          <li><strong>Segment the SSO tier</strong> from the directory and the MFA database with per-port rules and no shared NFS credential stores. M1030, T1021. Authority: NIST SP 800-53 SC-7.</li>
+          <li><strong>Directory hygiene:</strong> gMSA or long random service-account secrets and AES-only Kerberos to resist Kerberoasting, tiered access to LAPS attributes. M1015, M1026, T1558.003. Authority: Microsoft security baselines and LAPS documentation.</li>
+          <li><strong>Reduce signing-key blast radius:</strong> short-lived tokens, per-relying-party keys and tested key rotation runbooks. M1041, T1606. Best-practice, no formal benchmark.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="s13">
+    <div class="section-hdr"><span class="snum">13</span><h2>Deployable Playbooks</h2></div>
+    <div class="section-body">
+      <p class="callout callout-warn">All steps change production state. Pilot on one node of a cluster. Each step lists prerequisites, whether a reboot is needed, and the undo.</p>
+      <h3>1. Verify and apply the CAS patch</h3>
+<pre class="code"># Prerequisites: access to the CAS overlay repository, a change window, a tested build pipeline.
+# Reboot required: no (service restart only).
+# Rollback: redeploy the previous artifact. Rolling back reintroduces the vulnerability, so do it only behind isolation, and only for functional breakage.
+grep -n 'cas.version' gradle.properties          # expect 7.3.8.3 or later
+sed -i 's/^cas.version=.*/cas.version=7.3.8.3/' gradle.properties
+./gradlew clean build
+# Deploy the new WAR to one node, verify login and MFA, then roll through the cluster.</pre>
+      <h3>2. Read-only host triage for the reported artifacts</h3>
+<pre class="code"># Prerequisites: root or sudo on the host (read-only).
+# Reboot required: no.
+# Rollback: none required, nothing is modified.
+grep -rIl 'blackfyre' /home /root --include=authorized_keys 2>/dev/null
+find / -xdev \( -path /proc -o -path /sys \) -prune -o -type f \( -name poc -o -name poc.log -o -name .x2 -o -name tun \) -print 2>/dev/null
+find /tmp /var/tmp /dev/shm -type f -exec file {} + 2>/dev/null | grep -i 'ELF 64-bit'
+sha256sum /tmp/poc 2>/dev/null | grep -i a69d65015a03d12c92875baf311ff000f7937089aeda55165d17fc1208dacc6b</pre>
+      <h3>3. Egress allowlist for the SSO tier (nftables)</h3>
+<pre class="code"># Prerequisites: a measured list of required destinations from 14 days of connection logs; console or out-of-band access in case of lockout.
+# Reboot required: no.
+# Rollback: nft flush ruleset; nft -f /root/nft.backup   (backup taken first)
+nft list ruleset > /root/nft.backup
+nft add table inet cas_egress
+nft 'add chain inet cas_egress out { type filter hook output priority 0; policy drop; }'
+nft add rule inet cas_egress out oif lo accept
+nft add rule inet cas_egress out ct state established,related accept
+nft add rule inet cas_egress out ip daddr { REPLACE_WITH_DIRECTORY_IPS, REPLACE_WITH_DB_IP, REPLACE_WITH_RELAY_IPS } accept
+# Verify: an unlisted destination must fail.
+curl -m 5 -sS https://example.com >/dev/null && echo "FAIL: egress open" || echo "OK: blocked"</pre>
+      <h3>4. SSH hardening against key persistence and tunnels</h3>
+<pre class="code"># Prerequisites: existing admin keys copied to /etc/ssh/authorized_keys/&lt;user&gt; (root-owned) BEFORE this change, or you will lock yourself out. Keep a second session open.
+# Reboot required: no (sshd reload).
+# Rollback: rm /etc/ssh/sshd_config.d/90-cas-hardening.conf; systemctl reload sshd
+install -d -m 755 -o root -g root /etc/ssh/authorized_keys
+cat &gt; /etc/ssh/sshd_config.d/90-cas-hardening.conf &lt;&lt;'EOF'
+AuthorizedKeysFile /etc/ssh/authorized_keys/%u
+AllowTcpForwarding no
+GatewayPorts no
+PermitRootLogin no
+EOF
+sshd -t &amp;&amp; systemctl reload sshd
+sshd -T | grep -Ei 'authorizedkeysfile|allowtcpforwarding|gatewayports|permitrootlogin'</pre>
+      <h3>5. auditd rules for SSO hosts</h3>
+<pre class="code"># Prerequisites: auditd installed; replace the uid with the CAS service account uid (id -u tomcat).
+# Reboot required: no.
+# Rollback: rm /etc/audit/rules.d/cas-hunt.rules; augenrules --load
+cat &gt; /etc/audit/rules.d/cas-hunt.rules &lt;&lt;'EOF'
+-w /home -p wa -k cas_ssh_home_write
+-w /root/.ssh -p wa -k cas_ssh_root_write
+-a always,exit -F arch=b64 -S execve -F uid=REPLACE_WITH_CAS_UID -k cas_service_exec
+EOF
+augenrules --load
+auditctl -l | grep -E 'cas_ssh_home_write|cas_ssh_root_write|cas_service_exec'</pre>
+      <h3>6. Minimal, non-root, read-only CAS container (Kubernetes)</h3>
+<pre class="code"># Prerequisites: a JRE-only base image build with no python, nc or openssl; a writable volume for any required temp or log paths; tested in staging.
+# Reboot required: no (pod rollout).
+# Rollback: kubectl rollout undo deployment/cas
+securityContext:
+  runAsNonRoot: true
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities: { drop: ["ALL"] }
+  seccompProfile: { type: RuntimeDefault }
+# Image build: start from a JRE-only runtime (JShell ships only in the JDK).
+# Verify: kubectl exec deploy/cas -- sh -c 'command -v python3 jshell nc openssl' should print nothing.</pre>
+      <h3>7. Secret and key rotation after possible exposure</h3>
+<pre class="code"># Prerequisites: an inventory of every secret the CAS host could read; owners for each relying party; a maintenance window.
+# Reboot required: no, but each rotation needs a CAS and relying-party restart or reload.
+# Rollback: rotation is forward-only. Keep the previous signing key in verify-only mode for the overlap window so tokens in flight still validate, then retire it.
+Order: 1) CAS service and LDAP bind credentials  2) SAML IdP signing key and OAuth/OIDC/JWT signing keys, republish metadata
+       3) Kerberos keytabs and affected service-account passwords  4) re-enroll TOTP seeds (force MFA re-registration)
+       5) LAPS-managed local admin passwords  6) TLS certificates whose private key was on the host
+       7) JMX, database and hypervisor API credentials found on the host or on mounted NFS shares</pre>
+    </div>
+  </div>
+
+  <div class="section" id="s14">
+    <div class="section-hdr"><span class="snum">14</span><h2>Containment Runbook</h2></div>
+    <div class="section-body">
+      <table>
+        <tr><th>Phase</th><th>Actions</th><th>Owner</th><th>Evidence to preserve</th></tr>
+        <tr><td>1. Isolate</td><td>Network-contain the SSO host from the internet and lateral paths while keeping it powered on. If a cluster, drain the node from the load balancer first. Do not delete the .ssh directory or temp files yet.</td><td>IR / SOC</td><td>Containment record, load balancer change log, memory capture if feasible</td></tr>
+        <tr><td>2. Scope</td><td>Run Q1, Q4 to Q8, Q12 and Q13 across 90 days. Run Section 7 checks N1 to N8. Establish first Java-child command time.</td><td>IR</td><td>Query exports, web logs from 2026-09-08 onward</td></tr>
+        <tr><td>3. Eradicate</td><td>Patch to 7.3.8.3 or later, remove foreign authorized_keys entries, remove the tunnel key and temp binaries after imaging, rebuild the host or container from a clean image where possible.</td><td>IR + platform</td><td>Images of removed files, hash list, before and after file listings</td></tr>
+        <tr><td>4. Rotate</td><td>Assume the seeds, keytabs and signing keys on the host were read. Execute Section 13 playbook 7 in order.</td><td>IAM + app owners</td><td>Rotation timestamps, key-use audit before revocation</td></tr>
+        <tr><td>5. Hunt downstream</td><td>Check federated apps for tokens without matching CAS logins (N7), directory for Kerberoasting and LAPS reads (N5, N6), and run Q15. Treat the six downstream apps and the directory as in scope.</td><td>IR + identity</td><td>Directory and app logs</td></tr>
+        <tr><td>6. Recover</td><td>Redeploy from the hardened baseline (Section 12), re-enroll MFA, restore egress allowlist, keep elevated monitoring on Q1, Q8 and Q12 for 30 days.</td><td>Platform</td><td>Change records, post-incident review</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="section" id="s15">
+    <div class="section-hdr"><span class="snum">15</span><h2>Detection Coverage Map</h2></div>
+    <div class="section-body">
+      <table>
+        <tr><th>Technique</th><th>Behavior</th><th>CQL</th><th>IOA</th><th>Coverage</th></tr>
+        <tr><td>T1190</td><td>SpEL injection at the login endpoint</td><td>Q1</td><td>IOA-1</td><td><span class="badge b-high">GAP</span> exploit request itself is outside endpoint telemetry (web logs, N1); only the child process is seen</td></tr>
+        <tr><td>T1059.004</td><td>Java-child shells and utilities</td><td>Q1, Q12</td><td>IOA-1</td><td><span class="badge b-low">Good</span></td></tr>
+        <tr><td>T1059.007 / T1620</td><td>JShell and reflective class loading</td><td>Q9</td><td>IOA-1</td><td><span class="badge b-med">Partial</span> in-memory work leaves no file or process trace</td></tr>
+        <tr><td>T1071.001 / T1095 / T1573</td><td>TLS reverse shells and C2 address</td><td>Q2, Q3, Q7, Q8</td><td>IOA-2</td><td><span class="badge b-low">Good</span></td></tr>
+        <tr><td>T1572 / T1090</td><td>Reverse SSH and proxy tunnels</td><td>Q6, Q8</td><td>None</td><td><span class="badge b-low">Good</span></td></tr>
+        <tr><td>T1098.004</td><td>SSH key persistence</td><td>Q4, Q5</td><td>IOA-3</td><td><span class="badge b-low">Good</span></td></tr>
+        <tr><td>T1552.001 / T1555</td><td>Keytabs, signing keys, properties and vault files</td><td>Q10</td><td>None</td><td><span class="badge b-med">Partial</span> file reads by the JVM itself are not visible</td></tr>
+        <tr><td>T1005</td><td>TOTP seed export from the MFA database</td><td>None</td><td>None</td><td><span class="badge b-high">GAP</span> outside endpoint telemetry (database audit, N2)</td></tr>
+        <tr><td>T1518.001 / T1057</td><td>Security agent enumeration</td><td>Q11, Q12</td><td>None</td><td><span class="badge b-low">Good</span></td></tr>
+        <tr><td>T1068 / T1611</td><td>Kernel exploit and container escape staging</td><td>Q13, Q14</td><td>None</td><td><span class="badge b-med">Partial</span> hash is single-origin; the actor's tooling changed in every case</td></tr>
+        <tr><td>T1558.003 / T1078</td><td>Kerberoasting, LDAP use, LAPS extraction</td><td>Q10, Q15</td><td>None</td><td><span class="badge b-med">Partial</span> needs identity telemetry and domain controller logs (N5, N6)</td></tr>
+        <tr><td>T1606 / T1078</td><td>Forged tokens using stolen seeds and keys</td><td>None</td><td>None</td><td><span class="badge b-high">GAP</span> outside endpoint telemetry (IdP and relying-party logs, N7)</td></tr>
+        <tr><td>T1070.004</td><td>Cleanup and .ssh removal</td><td>Q16</td><td>None</td><td><span class="badge b-med">Partial</span></td></tr>
+      </table>
+      <p>Validation gates are summarized in Section 11. Four steps remain gaps that endpoint queries cannot close: the entry request, the database export, forged-token use and in-memory JVM activity.</p>
+    </div>
+  </div>
+
+  <div class="section" id="s16">
+    <div class="section-hdr"><span class="snum">16</span><h2>Hunt Summary Ticket</h2></div>
+    <div class="section-body">
+      <div class="ticket">
+<pre class="code">TITLE:      Apereo CAS SpEL Injection and MFA Secret Theft Hunt
+SEVERITY:   Critical (exploited in the wild, authentication material stolen)
+SCOPE:      Every Apereo CAS 7.3.x server and its host or container, the MFA
+            database, the directory and federated applications
+HYPOTHESIS: An SSO server running a CAS version below 7.3.8.3 was entered
+            through the theme-header SpEL flaw, the Java process spawned
+            commands (often at machine speed), and MFA seeds, keytabs and
+            signing keys were exported.
+QUERIES:    Q1-Q16 (Section 8); native checks N1-N10 (Section 7)
+DO FIRST:   Confirm CAS versions (N10). Run Q1 and Q12 on SSO hosts for 90
+            days. Any Java-child shell on a pre-7.3.8.3 node is a presumed
+            compromise: contain, then rotate secrets (Section 13, playbook 7).
+FINDINGS:   Queries are run manually. A true positive is a Q1 or Q12 hit that
+            lines up with a Q4 to Q8 hit or an N1/N2 native finding. Both
+            published IOCs (Section 4) are single-origin and detect only.
+GAPS:       Outside endpoint telemetry: the exploit request, the MFA database
+            export, forged-token use at relying parties, and in-memory JVM
+            activity.
+ACTIONS:    Patch, egress allowlist, remove interpreters, rotate secrets,
+            stand up Section 7 log hunts.
+OWNER:      HuntPack
+VERSION:    v0.1 (2026-12-08)</pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="s17">
+    <div class="section-hdr"><span class="snum">17</span><h2>Changelog</h2></div>
+    <div class="section-body">
+      <div class="chg-entry"><span class="chg-ver">v0.1</span><span class="chg-date">2026-12-08</span><span>Initial release. Built from the CrowdStrike report (2026-12-07), the Apereo CAS disclosure (2026-09-08) and three derivative coverage pages. 16 CQL hunt queries, 3 Custom IOA recommendations, tiered hardening, deployable playbooks and a phased containment runbook. Both published IOCs ship at detect because neither has an independent second source.</span></div>
+    </div>
+  </div>
+
+  <div class="section" id="s18">
+    <div class="section-hdr"><span class="snum">18</span><h2>References</h2></div>
+    <div class="section-body">
+      <table>
+        <tr><th>Tier</th><th>Source</th><th>Used for</th><th>Access date</th></tr>
+        <tr><td><span class="badge b-low">T1</span></td><td><a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-observed-llm-assisted-campaign-against-apereo-cas/" target="_blank" rel="noopener">CrowdStrike: LLM-Assisted Campaign Against Apereo CAS</a></td><td>Primary intel, timelines, commands, IOCs, recommendations</td><td>2026-12-08</td></tr>
+        <tr><td><span class="badge b-low">T1</span></td><td><a href="https://apereo.github.io/2026/09/08/vuln/" target="_blank" rel="noopener">Apereo CAS vulnerability disclosure, 2026-09-08</a></td><td>Vulnerability mechanism, affected line, fixed version</td><td>2026-12-08</td></tr>
+        <tr><td><span class="badge b-med">T3</span></td><td><a href="https://intel.threadlinqs.com/threat/TL-2026-7586" target="_blank" rel="noopener">Threadlinqs TL-2026-7586</a></td><td>Derivative summary; indicator cross-check</td><td>2026-12-08</td></tr>
+        <tr><td><span class="badge b-med">T3</span></td><td><a href="https://news.lavx.hu/article/ai-assisted-attacker-breaches-apereo-cas-servers-steals-9-000-mfa-secrets" target="_blank" rel="noopener">LavX News</a></td><td>Derivative press coverage</td><td>2026-12-08</td></tr>
+        <tr><td><span class="badge b-med">T3</span></td><td><a href="https://gazewire.com/technology-innovation/cybersecurity/ai-guided-intruder-hits-three-apereo-cas-deployments-steals-thousands-of-mfa-secrets" target="_blank" rel="noopener">GazeWire</a></td><td>Derivative press coverage</td><td>2026-12-08</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer-note">Generated: 2026-12-08 · HuntPack v0.1 · Apereo CAS SpEL Injection and MFA Secret Theft Hunt · Source snapshots: ApereoCAS-SpEL-MFASeedTheft-Hunt-sources/</div>
+
+</div>
+
+<script>
+function toggleToc() {
+  document.body.classList.toggle('toc-collapsed');
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    document.body.classList.toggle('toc-shown');
+  }
+}
+function copyQuery(id, btn) {
+  var pre = document.getElementById(id);
+  var text = pre ? pre.innerText : '';
+  navigator.clipboard.writeText(text).then(function () {
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(function () { btn.textContent = 'Copy CQL'; btn.classList.remove('copied'); }, 2000);
+  }).catch(function () {
+    var ta = document.createElement('textarea'); ta.value = text;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(function () { btn.textContent = 'Copy CQL'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+function copyBlock(id, btn) {
+  var pre = document.getElementById(id);
+  var text = pre ? pre.innerText : '';
+  var label = btn.getAttribute('data-label') || 'Copy';
+  function done() { btn.textContent = 'Copied!'; btn.classList.add('copied'); setTimeout(function () { btn.textContent = label; btn.classList.remove('copied'); }, 2000); }
+  navigator.clipboard.writeText(text).then(done).catch(function () {
+    var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done();
+  });
+}
+function openFalcon(id) {
+  var region = document.getElementById('cloud-region').value;
+  var pre = document.getElementById(id);
+  if (!pre || !region) return;
+  // Send the query WITH its // comments. LogScale supports '//' line comments
+  // and its own docs show a query beginning with one, so the HUNT / MITRE /
+  // CONF / FP / TUNING header travels into the search editor with the query.
+  // That header is the tuning guidance -- stripping it meant the analyst pasted
+  // a bare query into Falcon and lost the FP discriminator at the exact moment
+  // they needed it. A '|' inside a comment is safe: '//' runs to end of line,
+  // which is what makes the vendor's own '| // comment' example work.
+  var query = pre.innerText.trim();
+  var url = region + '/investigate/search?repo=all&start=7d&end=&searchViewInteractions=NoXSA&timezone=UTC&query=' + encodeURIComponent(query);
+  window.open(url, '_blank');
+}
+var sections = document.querySelectorAll('.section');
+window.addEventListener('scroll', function () {
+  var scrollY = window.scrollY + 60;
+  sections.forEach(function (sec) {
+    if (scrollY >= sec.offsetTop) {
+      document.querySelectorAll('#sidebar nav a').forEach(function (a) { a.classList.remove('active'); });
+      var link = document.querySelector('#sidebar nav a[href="#' + sec.getAttribute('id') + '"]');
+      if (link) link.classList.add('active');
+    }
+  });
+});
+
+</script>
+</body>
+</html>
