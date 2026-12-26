@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rekoobe (Tiny SHell) Linux backdoor — CrowdStrike CQL, SentinelOne PowerQuery and Defender XDR KQL Threat-Hunt Queries | HuntPack</title>
+<meta name="description" content="Ready-to-run hunt queries for Rekoobe (Tiny SHell) Linux backdoor in CrowdStrike LogScale (CQL), SentinelOne (PowerQuery) and Microsoft Defender XDR (KQL): MITRE ATT&amp;CK mapping, IOCs, detection and hardening.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://slapopotamus.github.io/HuntPack/hunts/Rekoobe-TinyShell-Linux-Hunt.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Rekoobe (Tiny SHell) Linux backdoor — CrowdStrike CQL, SentinelOne PowerQuery and Defender XDR KQL Threat-Hunt Queries | HuntPack">
+<meta property="og:description" content="Ready-to-run hunt queries for Rekoobe (Tiny SHell) Linux backdoor in CrowdStrike LogScale (CQL), SentinelOne (PowerQuery) and Microsoft Defender XDR (KQL): MITRE ATT&amp;CK mapping, IOCs, detection and hardening.">
+<meta property="og:url" content="https://slapopotamus.github.io/HuntPack/hunts/Rekoobe-TinyShell-Linux-Hunt.html">
+<meta name="twitter:card" content="summary">
+<style>
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface2: #21262d;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text-muted: #8b949e;
+  --accent: #2dd4bf;
+  --accent-dim: rgba(45,212,191,0.13);
+  --red: #f85149; --yellow: #d29922; --green: #7ee787; --purple: #d2a8ff; --blue: #58a6ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6; }
+
+/* Fixed LEFT sidebar TOC */
+#sidebar { position: fixed; top: 0; left: 0; width: 210px; height: 100vh; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; z-index: 100; transition: transform 0.2s ease; }
+.sidebar-logo { padding: 14px 14px 12px; border-bottom: 1px solid var(--border); }
+.sidebar-logo .brand { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); font-weight: 700; }
+.sidebar-logo .pack-name { font-size: 12px; color: var(--text); font-weight: 600; margin-top: 3px; line-height: 1.3; }
+.sidebar-logo .version { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+#sidebar nav { padding: 8px 0; }
+#sidebar nav a { display: block; padding: 4px 14px 4px 16px; color: var(--text-muted); text-decoration: none; font-size: 11.5px; border-left: 2px solid transparent; transition: all 0.12s; }
+#sidebar nav a:hover, #sidebar nav a.active { color: var(--accent); background: var(--accent-dim); border-left-color: var(--accent); }
+#sidebar nav .nav-section { padding: 10px 14px 3px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: #444d56; font-weight: 700; }
+
+/* Show/hide toggle */
+#toc-toggle { position: fixed; top: 10px; left: 172px; z-index: 200; background: var(--surface2); color: var(--accent); border: 1px solid var(--accent); border-radius: 5px; padding: 4px 9px; font-size: 13px; line-height: 1; cursor: pointer; transition: left 0.2s ease; font-family: inherit; }
+#toc-toggle:hover { background: var(--accent-dim); }
+#main { margin-left: 210px; padding: 24px 28px 80px; max-width: 1060px; transition: margin-left 0.2s ease; }
+body.toc-collapsed #sidebar { transform: translateX(-100%); }
+body.toc-collapsed #main { margin-left: 0; }
+body.toc-collapsed #toc-toggle { left: 10px; }
+@media (max-width: 768px) { #sidebar { transform: translateX(-100%); } #main { margin-left: 0; } #toc-toggle { left: 10px; } body.toc-shown #sidebar { transform: translateX(0); } }
+
+/* Header */
+.hp-header { background: linear-gradient(140deg, #08262a 0%, var(--surface) 60%); border: 1px solid var(--accent); border-radius: 8px; padding: 22px 24px; margin-bottom: 24px; }
+.hp-header h1 { font-size: 20px; color: var(--accent); font-weight: 700; letter-spacing: -0.01em; }
+.hp-header .subtitle { font-size: 12px; color: var(--text-muted); margin-top: 3px; margin-bottom: 14px; }
+.meta-grid { display: flex; flex-wrap: wrap; gap: 18px; }
+.meta-item .mk { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.meta-item .mv { font-size: 12px; color: var(--text); font-weight: 600; }
+
+/* Sections */
+.section { margin-bottom: 28px; scroll-margin-top: 16px; }
+.section-hdr { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px 6px 0 0; }
+.section-hdr h2 { font-size: 13px; font-weight: 600; color: var(--text); }
+.snum { font-size: 10px; color: var(--accent); font-weight: 700; background: var(--accent-dim); padding: 1px 6px; border-radius: 3px; }
+.section-body { background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 6px 6px; padding: 16px; }
+
+/* Tables + badges */
+/* display:block + overflow-x makes a wide table scroll INSIDE its own box.
+   Without it a wide table pushes the whole document into horizontal scroll:
+   measured on a live pack, an 891px table in an 810px viewport gave the page a
+   1146px scroll width. With it the page stays at 810 and the table's full 891px
+   is still reachable by scrolling the table itself, so no column is lost. */
+table { width: 100%; border-collapse: collapse; font-size: 12px; display: block; overflow-x: auto; max-width: 100%; }
+th { background: var(--surface2); color: var(--text-muted); text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.06em; padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+.badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.b-high { background: rgba(248,81,73,0.18); color: #f85149; }
+.b-med { background: rgba(210,153,34,0.18); color: #d29922; }
+.b-low { background: rgba(126,231,135,0.18); color: #7ee787; }
+.b-crit { background: rgba(248,81,73,0.28); color: #ff7b72; border: 1px solid #f85149; }
+.b-info { background: rgba(88,166,255,0.15); color: #58a6ff; }
+.b-purple { background: rgba(210,168,255,0.15); color: #d2a8ff; }
+
+/* Query cards + cloud selector (CQL section) */
+.cloud-sel { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 12px; background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; font-size: 11px; margin-bottom: 14px; }
+.cloud-sel label { color: var(--text-muted); }
+.cloud-hint { color: var(--text-muted); flex: 1 1 240px; min-width: 0; }
+.cloud-sel select { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer; font-family: inherit; }
+.query-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 14px; overflow: hidden; }
+.qc-header { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--accent-dim); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
+.qc-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.qc-badges { display: flex; gap: 5px; flex-wrap: wrap; }
+.qc-actions { display: flex; gap: 6px; }
+.qc-actions button { padding: 3px 9px; border-radius: 4px; font-size: 10.5px; font-weight: 600; cursor: pointer; border: 1px solid; transition: all 0.12s; font-family: inherit; }
+.btn-copy { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+.btn-copy.copied { background: rgba(126,231,135,0.18); color: #7ee787; border-color: #7ee787; }
+.btn-falcon { background: rgba(88,166,255,0.1); color: #58a6ff; border-color: rgba(88,166,255,0.5); }
+.btn-falcon:hover { background: rgba(88,166,255,0.22); }
+.qc-body { padding: 12px; }
+pre.cql { background: #010409; border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; font-family: 'Cascadia Code','Fira Code','Consolas',monospace; font-size: 11px; line-height: 1.55; overflow-x: auto; color: #e6edf3; }
+.cm { color: #8b949e; font-style: italic; }
+pre.code { background: #010409; border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; font-family: 'Cascadia Code','Consolas',monospace; font-size: 11px; line-height: 1.5; overflow-x: auto; color: #e6edf3; margin: 6px 0; white-space: pre; }
+
+/* IOC quick-copy grid, hardening tiers, callouts, changelog */
+.ioc-grab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 10px 0 18px; }
+.ioc-grab { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+.ioc-grab .igh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.tier-blk { border: 1px solid var(--border); border-radius: 6px; padding: 11px 13px; margin-bottom: 10px; background: var(--surface2); }
+.tier-imm { border-left: 3px solid #f85149; } .tier-near { border-left: 3px solid #d29922; } .tier-strat { border-left: 3px solid #58a6ff; }
+.tier-lbl { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 5px; }
+.tier-imm .tier-lbl { color: #f85149; } .tier-near .tier-lbl { color: #d29922; } .tier-strat .tier-lbl { color: #58a6ff; }
+.callout { display: block; padding: 9px 12px; border-radius: 5px; margin: 8px 0; font-size: 12px; line-height: 1.5; }
+.callout-warn { background: rgba(210,153,34,0.1); border: 1px solid rgba(210,153,34,0.35); color: #d29922; }
+.callout-info { background: rgba(88,166,255,0.09); border: 1px solid rgba(88,166,255,0.3); color: #58a6ff; }
+.callout-danger { background: rgba(248,81,73,0.09); border: 1px solid rgba(248,81,73,0.3); color: #f85149; }
+.chg-entry { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.chg-ver { color: var(--accent); min-width: 40px; font-weight: 700; } .chg-date { color: var(--text-muted); min-width: 88px; }
+p { margin-bottom: 7px; font-size: 13px; } ul, ol { padding-left: 18px; margin: 6px 0; } li { font-size: 12.5px; margin-bottom: 3px; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+h3 { font-size: 12.5px; font-weight: 700; margin: 13px 0 7px; color: var(--text); } h4 { font-size: 12px; font-weight: 600; margin: 9px 0 5px; color: var(--text-muted); }
+code { background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; font-family: 'Cascadia Code','Consolas',monospace; font-size: 11px; color: var(--accent); }
+.ticket { border: 1px solid var(--accent); border-radius: 6px; padding: 12px; background: var(--surface2); }
+.igt { font-size: 12px; font-weight: 700; } .igc { font-size: 10px; color: var(--text-muted); }
+.footer { color: var(--text-muted); font-size: 11px; border-top: 1px solid var(--border); padding-top: 12px; }
+#sidebar{scrollbar-width:none}#sidebar::-webkit-scrollbar{display:none}
+</style>
+<style id="rosetta-styles">
+.rosetta-query-shell{margin-top:.75rem}
+.rosetta-controls{display:flex;align-items:flex-end;justify-content:space-between;gap:.5rem;margin:10px 0 8px;border-bottom:1px solid var(--border,#30363d);padding-bottom:6px}
+.rosetta-tabs{display:flex;flex-wrap:wrap;gap:4px}
+.rosetta-tab{appearance:none;background:transparent;color:var(--text-muted,#8b949e);border:1px solid var(--border,#30363d);border-radius:4px;padding:4px 9px;font-family:inherit;font-size:10.5px;font-weight:600;line-height:1.2;cursor:pointer}
+.rosetta-tab:hover{color:var(--text,#e6edf3);border-color:var(--accent,#f97316)}
+.rosetta-tab[aria-selected="true"]{color:var(--accent,#f97316);background:var(--accent-dim,rgba(249,115,22,.1));border-color:var(--accent,#f97316)}
+.rosetta-tab:focus-visible,.rosetta-fallback-copy:focus-visible,.rosetta-readiness-copy:focus-visible{outline:3px solid var(--accent,#f59e0b);outline-offset:2px}
+.rosetta-pane[hidden]{display:none}
+.cloud-sel[hidden]{display:none}
+.rosetta-global{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:9px 12px;background:var(--surface,#161b22);border:1px solid var(--border,#30363d);border-radius:6px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.rosetta-global-label{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted,#8b949e)}
+.rosetta-global-btns{display:flex;flex-wrap:wrap;gap:6px}
+.rosetta-global-btn{appearance:none;background:transparent;color:var(--text-muted,#8b949e);border:1px solid var(--border,#30363d);border-radius:5px;padding:6px 13px;font-family:inherit;font-size:12px;font-weight:700;line-height:1.2;cursor:pointer}
+.rosetta-global-btn:hover{color:var(--text,#e6edf3);border-color:var(--accent,#f97316)}
+.rosetta-global-btn[aria-pressed="true"]{color:var(--bg,#0d1117);background:var(--accent,#f97316);border-color:var(--accent,#f97316)}
+.rosetta-global-btn:focus-visible{outline:3px solid var(--accent,#f59e0b);outline-offset:2px}
+.rosetta-global-mixed{font-size:10.5px;color:var(--text-muted,#8b949e)}
+.rosetta-global-mixed[hidden]{display:none}
+.rosetta-console{margin:0 0 14px;padding:10px 12px;border:1px solid rgba(56,139,253,.45);border-radius:6px;background:rgba(56,139,253,.07);color:var(--text-muted,#8b949e);font-size:12px}
+.rosetta-console[hidden]{display:none}
+.rosetta-console-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.rosetta-console label{color:var(--text,#e6edf3);font-weight:600}
+.rosetta-console input{flex:1 1 280px;min-width:0;background:var(--bg,#0d1117);color:var(--text,#e6edf3);border:1px solid var(--border,#30363d);border-radius:4px;padding:6px 9px;font:inherit;font-size:12px}
+.rosetta-console input[aria-invalid="true"]{border-color:#f85149}
+.rosetta-console input:focus-visible{outline:3px solid var(--accent,#f59e0b);outline-offset:2px}
+.rosetta-console-btn{border:1px solid var(--border,#30363d);border-radius:4px;background:var(--surface2,#21262d);color:var(--text,#e6edf3);padding:5px 10px;cursor:pointer;font:inherit;font-size:11px;font-weight:600;white-space:nowrap}
+.rosetta-console-btn:hover{border-color:var(--accent,#f97316);color:var(--accent,#f97316)}
+.rosetta-console-btn[hidden]{display:none}
+.rosetta-console-btn:focus-visible{outline:3px solid var(--accent,#f59e0b);outline-offset:2px}
+#rosetta-console-pick{flex:0 1 260px}
+#rosetta-console-pick:disabled,.rosetta-console-btn:disabled{opacity:.5;cursor:not-allowed}
+.rosetta-console-status{font-size:11px;color:var(--text-muted,#8b949e)}
+.rosetta-console-status.bad{color:#f85149}
+.rosetta-console-hint{margin:6px 0 0;font-size:11px;line-height:1.5}
+.rosetta-console select{flex:1 1 280px;min-width:0;background:var(--bg,#0d1117);color:var(--text,#e6edf3);border:1px solid var(--border,#30363d);border-radius:4px;padding:6px 9px;font:inherit;font-size:12px}
+.rosetta-console select:focus-visible{outline:3px solid var(--accent,#f59e0b);outline-offset:2px}
+.rosetta-open-s1,.rosetta-open-def{border:1px solid var(--accent,#f97316);border-radius:4px;background:transparent;color:var(--accent,#f97316);padding:3px 9px;cursor:pointer;font:inherit;font-size:10.5px;font-weight:600;white-space:nowrap}
+.rosetta-open-s1[hidden],.rosetta-open-def[hidden]{display:none}
+.rosetta-open-s1:hover,.rosetta-open-def:hover{background:var(--accent-dim,rgba(249,115,22,.1))}
+.rosetta-open-s1.done,.rosetta-open-def.done{color:#7ee787;border-color:#7ee787;background:rgba(126,231,135,.18)}
+.rosetta-open-s1:focus-visible,.rosetta-open-def:focus-visible{outline:3px solid var(--accent,#f59e0b);outline-offset:2px}
+.rosetta-controls-end{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rosetta-fallback-copy{border:1px solid var(--accent,#f97316);border-radius:4px;background:var(--accent-dim,rgba(249,115,22,.1));color:var(--accent,#f97316);padding:3px 9px;cursor:pointer;font:inherit;font-size:10.5px;font-weight:600;white-space:nowrap}
+.rosetta-fallback-copy.copied{color:#7ee787;border-color:#7ee787;background:rgba(126,231,135,.18)}
+.query-card .rosetta-fallback-copy{display:none}
+.query-card .btn-falcon[hidden]{display:none}
+.rosetta-pane pre{max-width:100%;overflow:auto;white-space:pre}
+.rosetta-pane pre.siem-code{background:#010409;border:1px solid var(--border,#30363d);border-radius:4px;padding:10px 12px;font-family:'Cascadia Code','Fira Code','Consolas',monospace;font-size:11px;line-height:1.55;color:#e6edf3;margin:0}
+.rosetta-gap{border:1px solid rgba(210,153,34,.45);border-left:3px solid #d29922;border-radius:4px;background:rgba(210,153,34,.08);padding:10px 12px;font-size:12px;line-height:1.55;color:var(--text-muted,#8b949e)}
+.rosetta-gap strong{color:#d29922}
+.rosetta-gap ul{margin:6px 0 0;padding-left:18px}
+.rosetta-gap li{font-size:11.5px;margin-bottom:3px}
+.rosetta-release{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;color:var(--text-muted,#8b949e);font-size:10px}
+.rosetta-badge{border:1px solid var(--border,#30363d);border-radius:999px;padding:2px 7px;background:rgba(110,118,129,.12)}
+.rosetta-badge.level{color:#7ee787;border-color:rgba(126,231,135,.45)}
+.rosetta-details{margin:0 0 8px;color:var(--text-muted,#8b949e);font-size:11px}
+.rosetta-details summary{cursor:pointer;color:var(--text,#e6edf3)}
+.rosetta-details ul{margin:6px 0 0 18px}
+.rosetta-requirements{margin:0 0 8px;border:1px solid var(--border,#30363d);border-radius:5px;background:rgba(110,118,129,.06);color:var(--text-muted,#8b949e);font-size:11px}
+.rosetta-requirements summary{cursor:pointer;padding:7px 9px;color:var(--text,#e6edf3);font-weight:600}
+.rosetta-requirements-body{padding:0 10px 10px;display:grid;gap:8px}
+.rosetta-requirements h4{margin:0 0 3px;color:var(--text,#e6edf3);font-size:11px}
+.rosetta-requirements ul{margin:0 0 0 18px;padding:0}
+.rosetta-requirements code{color:var(--accent,#f97316)}
+.rosetta-readiness-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.rosetta-readiness-copy{border:1px solid var(--accent,#f97316);border-radius:4px;background:transparent;color:var(--accent,#f97316);padding:3px 8px;cursor:pointer;font:inherit;font-size:10.5px;font-weight:600}
+.rosetta-readiness-code{background:#010409;border:1px solid var(--border,#30363d);border-radius:4px;padding:8px 10px;font-family:'Cascadia Code','Fira Code','Consolas',monospace;font-size:10.5px;line-height:1.5;color:#e6edf3;margin:0;max-width:100%;overflow:auto;white-space:pre}
+.rosetta-automated-validation{margin:0 0 8px;border:1px solid rgba(56,139,253,.45);border-radius:5px;background:rgba(56,139,253,.07);color:var(--text-muted,#8b949e);font-size:11px}
+.rosetta-automated-validation summary{cursor:pointer;padding:7px 9px;color:var(--text,#e6edf3);font-weight:600}
+.rosetta-automated-validation-body{padding:0 10px 9px;display:grid;gap:3px}
+.rosetta-automated-validation code{color:#79c0ff}
+.rosetta-automated-validation[data-status="failed"],.rosetta-automated-validation[data-status="fixture-failed"]{border-color:rgba(248,81,73,.55);background:rgba(248,81,73,.08)}
+.rosetta-publication{margin:14px 0;padding:12px 14px;border:1px solid rgba(249,115,22,.55);border-left:4px solid var(--accent,#f97316);border-radius:6px;background:rgba(249,115,22,.07);color:var(--text,#e6edf3);font-size:12px;line-height:1.5}
+.rosetta-publication-title{font-weight:700;margin-bottom:4px}
+.rosetta-publication-meta{color:var(--text-muted,#8b949e);font-size:11px;margin-bottom:5px}
+.rosetta-publication p{margin:0}
+@media(max-width:560px){.rosetta-global-btns{flex:1 1 100%}.rosetta-global-btn{flex:1 1 auto}.rosetta-tab{flex:1 1 auto}.rosetta-tabs{flex:1 1 100%}.rosetta-controls{align-items:stretch;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<button id="toc-toggle" onclick="toggleToc()" title="Show / hide table of contents" aria-label="Show or hide table of contents">☰</button>
+<nav id="sidebar">
+<div class="sidebar-logo"><div class="brand"><a href="https://slapopotamus.github.io/HuntPack/" style="color:inherit;text-decoration:none" title="HuntPack library home">HUNTPACK</a></div>
+<div class="pack-name">Rekoobe Linux Backdoor</div><div class="version">v0.1 · 2026-12-26</div></div>
+<nav>
+<div class="nav-section">Overview</div>
+<a href="#s1">1 · Executive Summary</a>
+<a href="#s2">2 · Source Review</a>
+<a href="#s3">3 · Hunt Brief &amp; Chain</a>
+<a href="#s4">4 · IOC Table</a>
+<a href="#s5">5 · Affected Surface</a>
+<a href="#s6">6 · ATT&amp;CK Mapping</a>
+<div class="nav-section">Detection</div>
+<a href="#s7">7 · Native Hunts</a>
+<a href="#s8">8 · SIEM Queries</a>
+<a href="#s9" data-rosetta-original="9 · Custom IOA Recs">9 · Detection Rules</a>
+<a href="#s10">10 · IOC Appendix</a>
+<a href="#s11">11 · Validation Gates</a>
+<div class="nav-section">Response</div>
+<a href="#s12">12 · Hardening</a>
+<a href="#s13">13 · Playbooks</a>
+<a href="#s14">14 · Containment</a>
+<div class="nav-section">Meta</div>
+<a href="#s15">15 · Coverage Map</a>
+<a href="#s16">16 · Hunt Ticket</a>
+<a href="#s17">17 · Changelog</a>
+<a href="#s18">18 · References</a>
+</nav>
+</nav>
+<div id="main">
+<div class="hp-header"><h1>Rekoobe (Tiny SHell) Linux Backdoor Variant</h1>
+<div class="subtitle">A quiet bind shell behind a borrowed daemon name, found by Kaspersky GERT during incident response</div>
+<div class="meta-grid"><div class="meta-item"><div class="mk">Threat</div><div class="mv">Rekoobe (Tiny SHell) Linux backdoor</div></div><div class="meta-item"><div class="mk">Severity</div><div class="mv"><span class="badge b-high">HIGH</span></div></div><div class="meta-item"><div class="mk">Type</div><div class="mv">Linux backdoor</div></div><div class="meta-item"><div class="mk">Access</div><div class="mv">Post-compromise</div></div><div class="meta-item"><div class="mk">Version</div><div class="mv">v0.1 · 2026-12-26</div></div><div class="meta-item"><div class="mk">Author</div><div class="mv">HuntPack</div></div><div class="meta-item"><div class="mk">Confidence</div><div class="mv">Medium (single-source intel)</div></div></div></div>
+<div class="section" id="s1">
+<div class="section-hdr"><span class="snum">01</span><h2>Executive Summary</h2></div>
+<div class="section-body">
+<p>Kaspersky GERT found a new variant of Rekoobe, a Linux backdoor based on the open-source Tiny SHell, during an incident response engagement (<a href="https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/">Securelist, 2026-12-18</a>). It is a post-compromise tool: it does not exploit anything. In the analysed sample it is a <strong>bind shell</strong> listening on TCP 0.0.0.0:35895, so the operator connects inward. It never speaks first and answers only a first message matching a fixed 16-byte value, so banner grabbing returns nothing.</p>
+<p>It hides its configuration (XOR 0xAA), rewrites what process listings show, disables core dumps, asks SELinux for an unconfined context, mounts a private tmpfs when running as root, and keeps shell commands out of history.</p>
+<p>Other samples in the wild use different names, ports and modes, including connect-back to a remote address. The best defensive angle is the mismatch between the process name and the executable behind it, plus listeners and firewall redirects nobody owns.</p>
+<p><strong>Attribution:</strong> Rekoobe is known to be used by APT31, but other actors may use the open-source base, so attribution for this sample is inconclusive.</p><div class="callout callout-danger">Defender priority: run Q1, Q4 and Q8 across all Linux hosts, then check live suspects with the native commands in section 7 before killing anything.</div>
+</div>
+</div>
+<div class="section" id="s2">
+<div class="section-hdr"><span class="snum">02</span><h2>Source Review &amp; Web Hunter Notes</h2></div>
+<div class="section-body">
+<table><tr><th>Tier</th><th>Source</th><th>Key finding</th><th>Carried forward</th></tr><tr><td>1</td><td><a href="https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/">Securelist: A new Rekoobe variant seen in the wild</a> (2026-12-18)</td><td>Full analysis, extracted configurations, 11 SHA-1 hashes, file names, ATT&amp;CK mapping, YARA rule</td><td>Yes. Source of every indicator</td></tr><tr><td>2</td><td><a href="https://www.kaspersky.com/about/press-releases/kaspersky-discovers-new-rekoobe-backdoor-variant-targeting-linux">Kaspersky press release</a> (2026-12-18)</td><td>Same vendor. Adds that public threat information references Russia, China and India in 2025 and 2026</td><td>Partial. Context only</td></tr><tr><td>3</td><td><a href="https://securityonline.info/rekoobe-linux-backdoor-variant/">SecurityOnline write-up</a> (2026-12-21)</td><td>Restates the Securelist report, lists four of the hashes and the three IP addresses</td><td>Partial. Not independent</td></tr></table><div class="callout callout-warn"><strong>Single-sourced intelligence.</strong> Both secondary pages derive from the Kaspersky report. Nothing here has independent corroboration, so no indicator ships at prevent or critical. Everything is detect or hunt.</div><p>Kaspersky published a YARA rule named <code>Rekoobe_Variant</code> and a short configuration-extraction script in the original article. Neither is reproduced here. Take the rule from the source. It matches the option string, the handshake constant, format and SELinux strings, and the unshare and XOR instruction patterns, on disk and in process memory. Vendor detection names: <code>HEUR:Backdoor.Linux.Rekoobe.gen</code>, <code>HEUR:Backdoor.Linux.TinyShell.a</code>, <code>HEUR:Trojan.Linux.Agent.gen</code>.</p>
+</div>
+</div>
+<div class="section" id="s3">
+<div class="section-hdr"><span class="snum">03</span><h2>Hunt Brief &amp; Attack Chain</h2></div>
+<div class="section-body">
+<table><tr><th>Step</th><th>Behavior</th><th>Telemetry</th><th>Hunt</th></tr><tr><td>1. Placement</td><td>Operator puts the ELF on an already compromised host. Initial access is not described</td><td>File written (CrowdStrike: ELFFileWritten)</td><td>Q6, Q10</td></tr><tr><td>2. Config decode</td><td>0x200-byte block between 0x55 0xAA markers, XOR with 0xAA, yields a command line</td><td>In memory only. Outside endpoint telemetry</td><td>YARA</td></tr><tr><td>3. Argument spoofing</td><td>Name set from the first config word, then execvp() on /proc/self/exe with the config passed in the <code>__</code> variable and then zeroed</td><td>Process creation with command line and path (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents)</td><td>Q1, Q2</td></tr><tr><td>4. Anti-forensics</td><td>setrlimit() on RLIMIT_CORE, write to /proc/self/attr/current</td><td>Outside endpoint telemetry. Host inspection</td><td>Section 7</td></tr><tr><td>5. Daemonise and hide</td><td>fork(), setsid(), chdir("/"), close fds 0 to 1023. Root only: unshare(CLONE_NEWNS) and tmpfs over a random /usr/share directory</td><td>Outside process telemetry. Kernel audit or per-process mount tables</td><td>Section 7</td></tr><tr><td>6. Startup command</td><td>-X chains an iptables PREROUTING redirect in one sample</td><td>Process creation with command line</td><td>Q8</td></tr><tr><td>7. Listen or connect</td><td>bind() and listen(), or -c connect-back</td><td>Network listen and outbound connection (CrowdStrike: NetworkListenIP4, NetworkConnectIP4)</td><td>Q3, Q4, Q5</td></tr><tr><td>8. Operate</td><td>Shell, file transfer, relay, raw packet capture</td><td>Process creation for the shell. Capture and relay are largely outside endpoint telemetry</td><td>Q9</td></tr></table><h3>Hypotheses, ordered by fidelity</h3><ol><li>A process shows a known spoofed name while running from a non-system path (Q1).</li><li>A firewall rule redirects a source-port range to an unexplained port (Q8).</li><li>A bare-named non-system process is listening (Q4).</li><li>A published hash has executed (Q6).</li><li>A host connected to a published address (Q5).</li><li>A new build with a different name runs as a bare word from a writable directory (Q2).</li></ol><h3>Operator commands</h3><p>After a 16-byte handshake, one command byte selects: 3 and 4 system information, 5 send SIGUSR1 (connect-back use), 6 echo test, 7 file to the attacker, 8 file from the attacker with chmod() and utime(), 9 relay to another host, 10 AF_PACKET raw socket with optional promiscuous mode, 11 shell or single command, 12 end session. The shell uses openpty() and runs <code>bash --noprofile --norc</code>, or <code>/bin/sh -c</code> for a single command, falling back to <code>/bin/busybox</code>, with <code>HISTFILE=/dev/null</code> and an empty <code>PROMPT_COMMAND</code>.</p><p><strong>Session crypto:</strong> AES keyed with the first 128 bits of SHA-1 over the secret plus a 20-byte per-message salt, with HMAC pads 0x36 and 0x5c. The <code>-x</code> option replaces AES with a single-byte XOR.</p>
+</div>
+</div>
+<div class="section" id="s4">
+<div class="section-hdr"><span class="snum">04</span><h2>Consolidated IOC Table</h2></div>
+<div class="section-body">
+<table><tr><th>Type</th><th>Value</th><th>Confidence</th><th>Action</th><th>Context</th></tr><tr><td>ipv4</td><td><code>194.233.171.63</code></td><td>medium</td><td>detect</td><td>Config of a similar sample: <code>dmisp</code>, port 443, delay 1140</td></tr><tr><td>ipv4</td><td><code>172.105.131.142</code></td><td>medium</td><td>detect</td><td>Connect-back config: <code>nscd</code>, TCP 443</td></tr><tr><td>ipv4</td><td><code>95.179.148.90</code></td><td>medium</td><td>detect</td><td>Connect-back config: <code>rpcbind</code>, TCP 443</td></tr><tr><td>sha1</td><td><code>b1862e1f31e79fa2388da314f50146761e3a7b64</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>sha1</td><td><code>95cac022787ff610c593d4cf5f903e49f3e4d1da</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>sha1</td><td><code>284e8a0b6b8d5bd7fd657fbe011137914ec1fb61</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>sha1</td><td><code>517a4f1c197b1c757df23a57b85562dd07e13d4e</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>sha1</td><td><code>3f6f9c376c6049131374aaaf2518c91db28501a8</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>sha1</td><td><code>a7a1b6191ca1c39111bc6381e2c9003d38918bcf</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>sha1</td><td><code>86ac9177d8cd0bd02b4a3b010a528c8f4db9d586</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>sha1</td><td><code>254fb4f4ebb48d779dad37c672e26a6b9a67bbf8</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>sha1</td><td><code>ebb9f634ae7fec9b4627b7d33479ea802454e661</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>sha1</td><td><code>2c659f552f54428dc6bc8c7212741e897344b7a0</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>sha1</td><td><code>6f01cd49c559ff36f86ddb79d1833f591f81c9ea</code></td><td>high</td><td>hunt (Q6)</td><td>Published sample hash. Not importable into Falcon IOC Management</td></tr><tr><td>filename</td><td><code>xntova.exe</code>, <code>test1</code>, <code>saslpasswd32</code></td><td>low</td><td>hunt</td><td>File names seen in the wild</td></tr><tr><td>filename</td><td><code>rpcbind</code>, <code>dmisp</code>, <code>picl</code></td><td>low</td><td>hunt</td><td>File names seen in the wild. <code>rpcbind</code> and <code>picl</code> are also real daemon names</td></tr><tr><td>process name</td><td><code>iscsistatd</code>, <code>dmisp</code>, <code>rpcbin</code>, <code>rpcbind</code>, <code>picl</code>, <code>nscd</code>, <code>nsc</code>, <code>/sbin/auditd</code></td><td>low</td><td>hunt</td><td>Spoofed names from extracted configs. Hunt the mismatch, never the name</td></tr><tr><td>port</td><td>35895, 8958, 49413, 4040, 7110, 443</td><td>low</td><td>enrich</td><td>Per-sample values. 443 is only meaningful with the matching address</td></tr><tr><td>bytes</td><td><code>d0 43 d3 52 56 39 09 1b 40 6f 8f 6c 23 ea 77 05</code></td><td>high</td><td>hunt</td><td>Handshake constant, stored at 0x6185d0 in the analysed sample. Network detection use only if your sensor sees payloads</td></tr></table><div class="callout callout-warn"><strong>Never block by name.</strong> rpcbind, nscd, picl, auditd and iscsistatd are real Linux or Unix daemon names that this malware imitates. A prevent rule on any of them would stop legitimate services. Flag a process only when its executable path or package ownership is wrong, or it listens or connects where the real service would not.</div><p>The report lists only hashes and file names in its indicator section. The three addresses come from configurations the report extracted from similar samples.</p>
+</div>
+</div>
+<div class="section" id="s5">
+<div class="section-hdr"><span class="snum">05</span><h2>Affected Surface &amp; Telemetry Matrix</h2></div>
+<div class="section-body">
+<table><tr><th>Surface</th><th>Telemetry</th><th>Priority</th><th>Gap</th></tr><tr><td>Internet-facing Linux servers</td><td>Process creation with command line and path (CrowdStrike: ProcessRollup2. SentinelOne: Process Creation. Defender: DeviceProcessEvents)</td><td><span class="badge b-high">High</span></td><td>Needs a sensor on the host</td></tr><tr><td>Host listeners and outbound sessions</td><td>Listen and connection events (CrowdStrike: NetworkListenIP4, NetworkConnectIP4)</td><td><span class="badge b-high">High</span></td><td>A bind shell makes no outbound connection</td></tr><tr><td>Host firewall</td><td>Process creation for iptables</td><td><span class="badge b-high">High</span></td><td>Rules added by direct netlink calls would be outside this view</td></tr><tr><td>Persistence locations (cron, systemd, RC scripts)</td><td>File change monitoring</td><td><span class="badge b-med">Medium</span></td><td>The backdoor has no persistence of its own</td></tr><tr><td>Linux memory and mount namespaces</td><td>Memory scan (YARA), per-process mount tables, kernel audit</td><td><span class="badge b-med">Medium</span></td><td>Outside endpoint telemetry for process events</td></tr><tr><td>Network perimeter</td><td>Flow logs</td><td><span class="badge b-med">Medium</span></td><td>Encrypted payload. No banner to fingerprint</td></tr></table>
+</div>
+</div>
+<div class="section" id="s6">
+<div class="section-hdr"><span class="snum">06</span><h2>ATT&amp;CK Mapping</h2></div>
+<div class="section-body">
+<p>Technique IDs as mapped by Kaspersky.</p><table><tr><th>Tactic</th><th>Technique</th><th>Behavior</th><th>Query or control</th></tr><tr><td>Execution</td><td>T1059.004 Unix Shell</td><td>bash or sh through a pseudo-terminal</td><td>Q9</td></tr><tr><td>Stealth</td><td>T1036.011 Overwrite Process Arguments</td><td>Spoofed name, arguments removed</td><td>Q1, Q2</td></tr><tr><td>Stealth</td><td>T1564.011 Ignore Process Interrupts</td><td>Listed by the report. Its narrative does not describe signal handling in detail</td><td>Not hunted</td></tr><tr><td>Stealth</td><td>T1027.013 Encrypted/Encoded File</td><td>XOR-encoded config</td><td>YARA</td></tr><tr><td>Stealth</td><td>T1140 Deobfuscate/Decode</td><td>Runtime XOR decode</td><td>YARA</td></tr><tr><td>Defense Impairment</td><td>T1685 Disable or Modify Tools</td><td>SELinux context change, core dumps off</td><td>Section 7, Q8</td></tr><tr><td>Defense Impairment</td><td>T1690 Prevent Command History Logging</td><td>HISTFILE=/dev/null, empty PROMPT_COMMAND</td><td>Q9, section 7</td></tr><tr><td>Command and Control</td><td>T1573.001 Symmetric Cryptography</td><td>AES-128 sessions</td><td>Q5</td></tr><tr><td>Command and Control</td><td>T1571 Non-Standard Port</td><td>Listener on 35895 in the analysed sample</td><td>Q3, Q4</td></tr><tr><td>Exfiltration</td><td>T1041 Exfiltration Over C2 Channel</td><td>File download command</td><td>Not hunted directly</td></tr></table>
+</div>
+</div>
+<div class="section" id="s7">
+<div class="section-hdr"><span class="snum">07</span><h2>Native Audit-Log Hunts</h2></div>
+<div class="section-body">
+<p>These cover what process telemetry cannot see. A hit is a lead, not proof: confirm with the executable, its package owner and the YARA rule.</p><pre class="code"># Run as root. Read-only checks. Review hits before acting.
+
+# 1. Abstract-namespace lock sockets named like /var/run/&lt;name&gt;.lck (no file on disk)
+ss -xlp | grep -E '@/var/run/.*\.lck'
+
+# 2. Executable path, package owner and arguments for every process using a spoofed name
+for p in $(pgrep -f '^(iscsistatd|dmisp|rpcbin|rpcbind|picl|nscd|nsc|/sbin/auditd)( |$)'); do
+  exe=$(readlink /proc/$p/exe); echo "$p $exe"
+  if command -v rpm &gt;/dev/null; then rpm -qf "$exe"; else dpkg -S "$exe"; fi
+done
+
+# 2b. Re-executed through /proc/self/exe: the kernel task name is then usually "exe"
+#     (standard Linux behavior, not stated in the report)
+grep -x exe /proc/[0-9]*/comm 2&gt;/dev/null
+
+# 3. Private tmpfs over a directory under /usr/share (must be read per process)
+grep -H -E ' /usr/share/[^ ]+ .* - tmpfs ' /proc/[0-9]*/mountinfo 2&gt;/dev/null
+
+# 4. Shells with history disabled
+grep -l -a 'HISTFILE=/dev/null' /proc/[0-9]*/environ 2&gt;/dev/null
+
+# 5. Listeners, and source-port redirects in the NAT table
+ss -lntp
+iptables -t nat -S PREROUTING | grep -E 'sport.*REDIRECT'
+
+# 6. Process contexts and core limit for a suspect PID
+ps -o pid,label,cmd -p &lt;PID&gt;
+grep 'core file' /proc/&lt;PID&gt;/limits
+
+# 7. Memory scan with the Kaspersky rule saved from the source article
+for pid in $(ps -e -o pid=); do yara -s rekoobe.yar "$pid" 2&gt;/dev/null; done</pre><p>Also review <code>/etc/crontab</code>, <code>/etc/cron.d/</code>, <code>/var/spool/cron/</code>, systemd unit directories (<code>/etc/systemd/system/</code>, <code>/usr/lib/systemd/system</code>, <code>~/.config/systemd/user/</code>) and RC scripts (<code>/etc/rc.local</code>, <code>/etc/rc.d/</code>, <code>/etc/rc.local.d/</code>, <code>/etc/init.d/</code>). One connect-back configuration names <code>/usr/sbin/nscd.lock</code> as its lock, so check for that path too.</p><p>One extracted configuration, exactly as the report writes it (hunt signal, do not run):</p><pre class="code">/sbin/auditd -s D2jM4jKzZztE -l 49413 -X 'sleep 120 ; /sbin/iptables -t nat -I PREROUTING 1 -p tcp --sport 1007:1010 -j REDIRECT --to-port 49413 ; /sbin/iptables -I INPUT_imunify360 1 -p tcp --sport 1007:1010 --dport 49413 -j ACCEPT'</pre><p>Read literally, the rule sends TCP connections that arrive from source ports 1007 to 1010 to port 49413, whatever port they were aimed at, so a perimeter rule on 49413 alone does not describe the exposure. The chain name <code>INPUT_imunify360</code> suggests that sample was built for a host running Imunify360.</p><p><strong>Embedded configuration:</strong> a 0x200-byte region between two 0x55 0xAA markers, XOR-encoded with 0xAA, decoding to a command line such as <code>&lt;process name&gt; -l &lt;protocol&gt;:&lt;address&gt;:&lt;port&gt;:&lt;secret&gt;</code>. If an environment variable named <code>O</code> with a value starting with <code>O</code> is present, the sample prints the decoded line and exits. Treat that as analyst trivia and do not execute samples.</p>
+</div>
+</div>
+<div class="section" id="s8">
+<div class="section-hdr"><span class="snum">08</span><h2 data-rosetta-original="CrowdStrike LogScale CQL Hunt Queries">Hunt Queries: CrowdStrike CQL, SentinelOne PowerQuery and Defender XDR KQL</h2></div>
+<div class="section-body">
+<div class="rosetta-global" data-rosetta-global="true" role="group" aria-label="Show every query in one language"><span class="rosetta-global-label">Show all queries in</span><div class="rosetta-global-btns"><button type="button" class="rosetta-global-btn" data-language="cql" aria-pressed="true" onclick="rosettaSetAll('cql')">CrowdStrike · CQL</button><button type="button" class="rosetta-global-btn" data-language="powerquery" aria-pressed="false" onclick="rosettaSetAll('powerquery')">SentinelOne · PowerQuery</button><button type="button" class="rosetta-global-btn" data-language="kql" aria-pressed="false" onclick="rosettaSetAll('kql')">Defender XDR · KQL</button></div><span class="rosetta-global-mixed" hidden>Mixed: some cards were switched on their own</span></div><div class="rosetta-console" data-rosetta-console="true" hidden><div class="rosetta-console-row"><label for="rosetta-console-url">SentinelOne console:</label><input type="url" id="rosetta-console-url" placeholder="https://usea1-yourtenant.sentinelone.net/events/search?view=xdr&amp;_scopeId=...&amp;_scopeLevel=account" autocomplete="off" spellcheck="false" aria-describedby="rosetta-console-hint"><button type="button" class="rosetta-console-btn" onclick="rosettaConsoleSave()" title="Keep this console in this browser so you can switch back to it">Save</button><select id="rosetta-console-pick" onchange="rosettaConsolePick()" aria-label="Switch saved SentinelOne console"><option value="" disabled selected>No consoles saved yet</option></select><button type="button" class="rosetta-console-btn" id="rosetta-console-forget" onclick="rosettaConsoleForget()" title="Remove the console in the box from this browser">Forget</button><span class="rosetta-console-status" role="status" aria-live="polite"></span></div><p class="rosetta-console-hint" id="rosetta-console-hint">Paste your own address, taken from your browser with Event Search open in the scope you want: the whole thing, including the <code>_scopeId</code> and <code>_scopeLevel</code> parameters that aim the search. Then "Copy &amp; open SentinelOne" opens Event Search with the query and a time window already set, and copies the query as well. A bare console address still works, but it can only open the console for you to paste into. Your address is kept in this browser alone: it is never part of this page, never sent anywhere, and no address of ours is built in.</p></div><div class="rosetta-console rosetta-portal" data-rosetta-portal="true" hidden><div class="rosetta-console-row"><label for="rosetta-portal-select">Microsoft Defender portal:</label><select id="rosetta-portal-select" aria-describedby="rosetta-portal-hint"><option value="https://security.microsoft.com">Commercial or GCC (security.microsoft.com)</option><option value="https://security.microsoft.us">GCC High (security.microsoft.us)</option><option value="https://security.apps.mil">DoD (security.apps.mil)</option></select></div><p class="rosetta-console-hint" id="rosetta-portal-hint">Pick your portal. Microsoft documents a Share link in advanced hunting but not its URL format, so each "Copy &amp; open Defender" button copies the query and opens Advanced hunting: paste it into the editor.</p></div>
+<div class="cloud-sel"><label for="cloud-region">Falcon cloud (drives "Open in Falcon"):</label>
+<select id="cloud-region"><option value="https://falcon.crowdstrike.com">US-1</option><option value="https://falcon.us-2.crowdstrike.com">US-2</option><option value="https://falcon.eu-1.crowdstrike.com">EU-1</option><option value="https://falcon.laggar.gcw.crowdstrike.com">US-GOV-1</option><option value="https://falcon.us-gov-2.crowdstrike.mil">US-GOV-2</option></select>
+<span class="cloud-hint">Pick your tenant's cloud first. Every "Open in Falcon" button below uses this selection.</span></div>
+<div class="callout callout-info">All queries are scoped to Linux telemetry. They have been linted for field names and syntax, not executed against a tenant. Validate results and field population before turning any into a scheduled search.</div><div class="query-card">
+<div class="qc-header"><span class="qc-title">Q1 · Spoofed daemon name running from a non-system path</span>
+<div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+<div class="qc-actions"><button class="btn-copy" onclick="copyQuery('cql1',this)">Copy CQL</button><button class="btn-falcon" onclick="openFalcon('cql1')">Open in Falcon</button></div></div>
+<div class="qc-body"><p><strong>Looks for:</strong> A Linux process whose whole command line is one of the names found in extracted configurations, while the executable sits outside the normal system directories. The name alone is never the signal: several of these are real daemons. <strong>FP:</strong> container images or vendor appliances that install these daemons under /opt or an overlay path.</p>
+<div class="rosetta-query-shell" data-siem-rosetta-version="1.3" data-rosetta-query-id="cql1"><div class="rosetta-release"><span class="rosetta-badge level">Validation: schema-aligned, static-reviewed</span><span class="rosetta-badge">Automated: static-passed</span><span class="rosetta-badge">Equivalence: equivalent-with-schema-assumptions</span><span class="rosetta-badge">Profiles: microsoft-defender-xdr, sentinelone-endpoint-ocsf</span></div><details class="rosetta-details"><summary>Known limitations and deployment notes</summary><ul><li>PowerQuery: A process the agent did not observe starting is not captured.</li><li>PowerQuery assumes: endpoint.os reports linux on Linux agents.</li><li>PowerQuery assumes: tgt.process.image.path holds the full path of the new process.</li><li>KQL – Defender XDR: A process the agent did not observe starting is not captured.</li><li>KQL – Defender XDR assumes: FolderPath holds the full image path on Linux sensors.</li></ul></details><div class="rosetta-controls"><div class="rosetta-tabs" role="tablist" aria-label="SIEM query language"><button type="button" class="rosetta-tab" role="tab" id="cql1-tab" aria-controls="cql1-pane" aria-selected="true" data-language="cql" tabindex="0" onclick="rosettaSwitch(this)">CQL</button><button type="button" class="rosetta-tab" role="tab" id="powerquery1-tab" aria-controls="powerquery1-pane" aria-selected="false" data-language="powerquery" tabindex="-1" onclick="rosettaSwitch(this)">PowerQuery</button><button type="button" class="rosetta-tab" role="tab" id="kql1-tab" aria-controls="kql1-pane" aria-selected="false" data-language="kql" tabindex="-1" onclick="rosettaSwitch(this)">KQL – Defender XDR</button></div><div class="rosetta-controls-end"><button type="button" class="rosetta-open-s1" hidden onclick="rosettaOpenS1(this)" title="SentinelOne does not document a link that pre-fills a query: this copies the query and opens your console">Copy &amp; open SentinelOne</button><button type="button" class="rosetta-open-def" hidden onclick="rosettaOpenDefender(this)" title="Microsoft documents a Share link in the portal but not its URL format: this copies the query and opens Advanced hunting">Copy &amp; open Defender</button><button type="button" class="rosetta-fallback-copy" data-rosetta-copy-label="Copy CQL" onclick="rosettaCopy(this)">Copy CQL</button></div></div><div class="rosetta-pane" data-lang="cql" id="cql1-pane" role="tabpanel" aria-labelledby="cql1-tab"><pre class="cql" id="cql1"><span class="cm">// HUNT: Spoofed daemon name running from a non-system path</span>
+<span class="cm">// MITRE: T1036.011, T1059.004</span>
+<span class="cm">// CONF: high  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: Falcon Linux process telemetry</span>
+<span class="cm">// FALSE POSITIVES: container images or vendor appliances that install these daemons under /opt or an overlay path</span>
+<span class="cm">// TUNING: allow-list the verified package path plus hash for each legitimate exception. Never exclude by name.</span>
+<span class="cm">// LOOKBACK: set in the time picker. 30d or more recommended.</span>
+#event_simpleName=ProcessRollup2 event_platform=Lin
+| CommandLine=/^(iscsistatd|dmisp|rpcbin|rpcbind|picl|nscd|nsc|\/sbin\/auditd)\s*$/
+| ImageFileName!=/^\/(usr\/)?(sbin|bin|lib|lib64|libexec)\//
+| table([@timestamp, aid, ComputerName, UserName, ImageFileName, CommandLine, ParentBaseFileName, SHA256HashData, SHA1HashData, TargetProcessId], limit=2000)</pre></div><div class="rosetta-pane" data-lang="powerquery" id="powerquery1-pane" role="tabpanel" aria-labelledby="powerquery1-tab" hidden><details class="rosetta-requirements"><summary>4 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>SentinelOne Linux agent events in the data lake</li></ul></section><section><h4>Required fields</h4><ul><li><code>event.type</code>: Event type</li><li><code>endpoint.os</code>: Operating system</li><li><code>tgt.process.cmdline</code>: Created command line</li><li><code>tgt.process.image.path</code>: Created image path</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">event.type = &#x27;Process Creation&#x27;
+| limit 5
+| columns event.type, endpoint.os, tgt.process.cmdline, tgt.process.image.path</pre></section></div></details><pre class="siem-code powerquery" id="powerquery1" data-language="powerquery" data-rosetta-query-id="cql1" data-lookback="7d">// HUNT: Spoofed daemon name running from a non-system path
+// SCHEMA PROFILE: sentinelone-endpoint-ocsf
+// MITRE: T1036.011, T1059.004
+// CONF: high | FP: low
+// FALSE POSITIVES: container images or vendor appliances that install these daemons under /opt or an overlay path
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same command-line regex and system-path exclusion on process creation events.
+// REQUIRES: SentinelOne Linux process-creation telemetry
+// TUNING: Allow-list the verified package path plus hash for each legitimate exception. Never exclude by name.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A process the agent did not observe starting is not captured.
+// VALIDATION LEVEL: static-reviewed
+event.type = &#x27;Process Creation&#x27; endpoint.os = &#x27;linux&#x27; tgt.process.cmdline matches:matchcase &#x27;^(iscsistatd|dmisp|rpcbin|rpcbind|picl|nscd|nsc|/sbin/auditd)\\s*$&#x27;
+| filter !(tgt.process.image.path matches:matchcase &#x27;^/(usr/)?(sbin|bin|lib|lib64|libexec)/&#x27;)
+| columns event.time, endpoint.name, src.process.name, tgt.process.image.path, tgt.process.cmdline, tgt.process.image.sha1, tgt.process.image.sha256
+| sort -event.time
+| limit 1000</pre></div><div class="rosetta-pane" data-lang="kql" id="kql1-pane" role="tabpanel" aria-labelledby="kql1-tab" hidden><details class="rosetta-automated-validation" data-status="static-passed"><summary>Automated validation: static-passed</summary><div class="rosetta-automated-validation-body"><div>Static schema: passed (0 errors, 0 warnings)</div><div>Positive fixtures: 0/0 · Benign fixtures: 0/0</div><div>Evidence: recorded in the build's validation report (not published)</div><div>Checked: 2026-12-26T12:30:22Z · siem-query-rosetta-kql-validator/1.0.0</div></div></details><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>DeviceProcessEvents</li></ul></section><section><h4>Required fields</h4><ul><li><code>Timestamp</code>: Event time</li><li><code>FolderPath</code>: Full path</li><li><code>ProcessCommandLine</code>: Created command line</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">DeviceProcessEvents
+| where Timestamp &gt; ago(1d)
+| project Timestamp, FolderPath, ProcessCommandLine
+| take 5</pre></section></div></details><pre class="siem-code kql" id="kql1" data-language="kql" data-rosetta-query-id="cql1" data-lookback="7d">// HUNT: Spoofed daemon name running from a non-system path
+// SCHEMA PROFILE: microsoft-defender-xdr
+// MITRE: T1036.011, T1059.004
+// CONF: high | FP: low
+// FALSE POSITIVES: container images or vendor appliances that install these daemons under /opt or an overlay path
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same command-line regex and system-path exclusion on DeviceProcessEvents.
+// REQUIRES: Defender for Endpoint on Linux process events
+// TUNING: Allow-list the verified package path plus hash for each legitimate exception. Never exclude by name.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A process the agent did not observe starting is not captured.
+// VALIDATION LEVEL: schema-aligned
+// AUTOMATED VALIDATION: static-passed; static=passed; fixtures=0/0
+DeviceProcessEvents
+| where Timestamp &gt;= ago(30d)
+| where FolderPath startswith &quot;/&quot;
+| where ProcessCommandLine matches regex @&quot;^(iscsistatd|dmisp|rpcbin|rpcbind|picl|nscd|nsc|/sbin/auditd)\s*$&quot;
+| where not(FolderPath matches regex @&quot;^/(usr/)?(sbin|bin|lib|lib64|libexec)/&quot;)
+| project Timestamp, ReportId, DeviceId, DeviceName, AccountName, InitiatingProcessFileName, FolderPath, ProcessCommandLine, SHA1, SHA256
+| sort by Timestamp desc
+| take 200</pre></div></div></div></div>
+<div class="query-card">
+<div class="qc-header"><span class="qc-title">Q2 · Bare one-word command line from a writable or unusual directory</span>
+<div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+<div class="qc-actions"><button class="btn-copy" onclick="copyQuery('cql2',this)">Copy CQL</button><button class="btn-falcon" onclick="openFalcon('cql2')">Open in Falcon</button></div></div>
+<div class="qc-body"><p><strong>Looks for:</strong> The re-executed backdoor shows only a chosen process name. Each build can use a different name, so this hunts the shape: one bare word, run from a temporary, shared-memory, or data directory. <strong>FP:</strong> developer tools and agents launched with no arguments from home or data directories.</p>
+<div class="rosetta-query-shell" data-siem-rosetta-version="1.3" data-rosetta-query-id="cql2"><div class="rosetta-release"><span class="rosetta-badge level">Validation: schema-aligned, static-reviewed</span><span class="rosetta-badge">Automated: static-passed</span><span class="rosetta-badge">Equivalence: equivalent-with-schema-assumptions</span><span class="rosetta-badge">Profiles: microsoft-defender-xdr, sentinelone-endpoint-ocsf</span></div><details class="rosetta-details"><summary>Known limitations and deployment notes</summary><ul><li>PowerQuery: A process the agent did not observe starting is not captured.</li><li>PowerQuery: Only one example host and parent per group; no hash list.</li><li>PowerQuery assumes: endpoint.os reports linux on Linux agents.</li><li>PowerQuery assumes: tgt.process.image.path holds the full path of the new process.</li><li>KQL – Defender XDR: A process the agent did not observe starting is not captured.</li><li>KQL – Defender XDR assumes: FolderPath holds the full image path on Linux sensors.</li></ul></details><div class="rosetta-controls"><div class="rosetta-tabs" role="tablist" aria-label="SIEM query language"><button type="button" class="rosetta-tab" role="tab" id="cql2-tab" aria-controls="cql2-pane" aria-selected="true" data-language="cql" tabindex="0" onclick="rosettaSwitch(this)">CQL</button><button type="button" class="rosetta-tab" role="tab" id="powerquery2-tab" aria-controls="powerquery2-pane" aria-selected="false" data-language="powerquery" tabindex="-1" onclick="rosettaSwitch(this)">PowerQuery</button><button type="button" class="rosetta-tab" role="tab" id="kql2-tab" aria-controls="kql2-pane" aria-selected="false" data-language="kql" tabindex="-1" onclick="rosettaSwitch(this)">KQL – Defender XDR</button></div><div class="rosetta-controls-end"><button type="button" class="rosetta-open-s1" hidden onclick="rosettaOpenS1(this)" title="SentinelOne does not document a link that pre-fills a query: this copies the query and opens your console">Copy &amp; open SentinelOne</button><button type="button" class="rosetta-open-def" hidden onclick="rosettaOpenDefender(this)" title="Microsoft documents a Share link in the portal but not its URL format: this copies the query and opens Advanced hunting">Copy &amp; open Defender</button><button type="button" class="rosetta-fallback-copy" data-rosetta-copy-label="Copy CQL" onclick="rosettaCopy(this)">Copy CQL</button></div></div><div class="rosetta-pane" data-lang="cql" id="cql2-pane" role="tabpanel" aria-labelledby="cql2-tab"><pre class="cql" id="cql2"><span class="cm">// HUNT: Bare one-word command line from a writable or unusual directory</span>
+<span class="cm">// MITRE: T1036.011</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low</span>
+<span class="cm">// REQUIRES: Falcon Linux process telemetry</span>
+<span class="cm">// FALSE POSITIVES: developer tools and agents launched with no arguments from home or data directories</span>
+<span class="cm">// TUNING: exclude known agent paths after verifying the file, and triage rows seen on the fewest hosts first.</span>
+<span class="cm">// LOOKBACK: set in the time picker. 30d or more recommended.</span>
+#event_simpleName=ProcessRollup2 event_platform=Lin
+| CommandLine=/^[A-Za-z][A-Za-z0-9_.\-]{1,15}\s*$/
+| ImageFileName=/^\/(tmp|var\/tmp|dev\/shm|usr\/share|var\/lib|var\/run|run|var\/spool|root|home|proc\/self)\//
+| groupBy([ImageFileName, CommandLine], function=[count(aid, distinct=true, as=Hosts), count(as=Launches), collect([ComputerName, ParentBaseFileName, SHA256HashData], limit=20)], limit=2000)
+| sort(Hosts, order=asc, limit=200)</pre></div><div class="rosetta-pane" data-lang="powerquery" id="powerquery2-pane" role="tabpanel" aria-labelledby="powerquery2-tab" hidden><details class="rosetta-requirements"><summary>5 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>SentinelOne Linux agent events in the data lake</li></ul></section><section><h4>Required fields</h4><ul><li><code>event.type</code>: Event type</li><li><code>endpoint.os</code>: Operating system</li><li><code>tgt.process.cmdline</code>: Created command line</li><li><code>tgt.process.image.path</code>: Created image path</li><li><code>agent.uuid</code>: Agent id</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">event.type = &#x27;Process Creation&#x27;
+| limit 5
+| columns event.type, endpoint.os, tgt.process.cmdline, tgt.process.image.path, agent.uuid</pre></section></div></details><pre class="siem-code powerquery" id="powerquery2" data-language="powerquery" data-rosetta-query-id="cql2" data-lookback="7d">// HUNT: Bare one-word command line from a writable or unusual directory
+// SCHEMA PROFILE: sentinelone-endpoint-ocsf
+// MITRE: T1036.011
+// CONF: medium | FP: medium
+// FALSE POSITIVES: developer tools and agents launched with no arguments from home or data directories
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same regex pair, grouped by path and command line with rarest first. Host count is an estimate and one example host and parent replace the collected lists.
+// REQUIRES: SentinelOne Linux process-creation telemetry
+// TUNING: Exclude known agent paths after verifying the file, and triage rows seen on the fewest hosts first.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A process the agent did not observe starting is not captured. Only one example host and parent per group; no hash list.
+// VALIDATION LEVEL: static-reviewed
+event.type = &#x27;Process Creation&#x27; endpoint.os = &#x27;linux&#x27; tgt.process.cmdline matches:matchcase &#x27;^[A-Za-z][A-Za-z0-9_.-]{1,15}\\s*$&#x27; tgt.process.image.path matches:matchcase &#x27;^/(tmp|var/tmp|dev/shm|usr/share|var/lib|var/run|run|var/spool|root|home|proc/self)/&#x27;
+| group hosts=estimate_distinct(agent.uuid), launches=count(), example_host=any(endpoint.name), example_parent=any(src.process.name), first_seen=min(event.time), last_seen=max(event.time) by tgt.process.image.path, tgt.process.cmdline
+| sort +hosts
+| limit 200</pre></div><div class="rosetta-pane" data-lang="kql" id="kql2-pane" role="tabpanel" aria-labelledby="kql2-tab" hidden><details class="rosetta-automated-validation" data-status="static-passed"><summary>Automated validation: static-passed</summary><div class="rosetta-automated-validation-body"><div>Static schema: passed-with-warnings (0 errors, 1 warnings)</div><div>Positive fixtures: 0/0 · Benign fixtures: 0/0</div><div>Evidence: recorded in the build's validation report (not published)</div><div>Checked: 2026-12-26T12:30:22Z · siem-query-rosetta-kql-validator/1.0.0</div></div></details><details class="rosetta-requirements"><summary>4 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>DeviceProcessEvents</li></ul></section><section><h4>Required fields</h4><ul><li><code>Timestamp</code>: Event time</li><li><code>FolderPath</code>: Full path</li><li><code>ProcessCommandLine</code>: Created command line</li><li><code>DeviceId</code>: Device id</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">DeviceProcessEvents
+| where Timestamp &gt; ago(1d)
+| project Timestamp, FolderPath, ProcessCommandLine, DeviceId
+| take 5</pre></section></div></details><pre class="siem-code kql" id="kql2" data-language="kql" data-rosetta-query-id="cql2" data-lookback="7d">// HUNT: Bare one-word command line from a writable or unusual directory
+// SCHEMA PROFILE: microsoft-defender-xdr
+// MITRE: T1036.011
+// CONF: medium | FP: medium
+// FALSE POSITIVES: developer tools and agents launched with no arguments from home or data directories
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same regex pair, summarised by path and command line with rarest first. dcount is an estimate.
+// REQUIRES: Defender for Endpoint on Linux process events
+// TUNING: Exclude known agent paths after verifying the file, and triage rows seen on the fewest hosts first.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A process the agent did not observe starting is not captured.
+// VALIDATION LEVEL: schema-aligned
+// AUTOMATED VALIDATION: static-passed; static=passed-with-warnings; fixtures=0/0
+DeviceProcessEvents
+| where Timestamp &gt;= ago(30d)
+| where FolderPath startswith &quot;/&quot;
+| where ProcessCommandLine matches regex @&quot;^[A-Za-z][A-Za-z0-9_.-]{1,15}\s*$&quot;
+| where FolderPath matches regex @&quot;^/(tmp|var/tmp|dev/shm|usr/share|var/lib|var/run|run|var/spool|root|home|proc/self)/&quot;
+| summarize Hosts=dcount(DeviceId), Launches=count(), ExampleHosts=make_set(DeviceName, 20), Parents=make_set(InitiatingProcessFileName, 20), Hashes=make_set(SHA256, 20), LastSeen=max(Timestamp) by FolderPath, ProcessCommandLine
+| sort by Hosts asc
+| take 200</pre></div></div></div></div>
+<div class="query-card">
+<div class="qc-header"><span class="qc-title">Q3 · Listener on a port taken from extracted configurations</span>
+<div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-med">COST MEDIUM</span></div>
+<div class="qc-actions"><button class="btn-copy" onclick="copyQuery('cql3',this)">Copy CQL</button><button class="btn-falcon" onclick="openFalcon('cql3')">Open in Falcon</button></div></div>
+<div class="qc-body"><p><strong>Looks for:</strong> A process listening on a port that appears in one of the published configurations, with the owning process resolved. Ports are per sample, so an empty result proves little. <strong>FP:</strong> services that legitimately use one of these ports, most likely 4040.</p>
+<div class="rosetta-query-shell" data-siem-rosetta-version="1.3" data-rosetta-query-id="cql3"><div class="rosetta-release"><span class="rosetta-badge level">Validation: schema-aligned, static-reviewed</span><span class="rosetta-badge">Automated: static-passed</span><span class="rosetta-badge">Equivalence: approximate-analytic, equivalent-with-schema-assumptions</span><span class="rosetta-badge">Profiles: microsoft-defender-xdr, sentinelone-endpoint-ocsf</span></div><details class="rosetta-details"><summary>Known limitations and deployment notes</summary><ul><li>PowerQuery: If the tenant records no IP Listen events this returns nothing; confirm with the readiness test first.</li><li>PowerQuery assumes: IP Listen events exist on the tenant and src.port.number carries the listening port.</li><li>KQL – Defender XDR: Listeners opened before collection began are not seen.</li><li>KQL – Defender XDR assumes: Linux sensors record ListeningConnectionCreated.</li></ul></details><div class="rosetta-controls"><div class="rosetta-tabs" role="tablist" aria-label="SIEM query language"><button type="button" class="rosetta-tab" role="tab" id="cql3-tab" aria-controls="cql3-pane" aria-selected="true" data-language="cql" tabindex="0" onclick="rosettaSwitch(this)">CQL</button><button type="button" class="rosetta-tab" role="tab" id="powerquery3-tab" aria-controls="powerquery3-pane" aria-selected="false" data-language="powerquery" tabindex="-1" onclick="rosettaSwitch(this)">PowerQuery</button><button type="button" class="rosetta-tab" role="tab" id="kql3-tab" aria-controls="kql3-pane" aria-selected="false" data-language="kql" tabindex="-1" onclick="rosettaSwitch(this)">KQL – Defender XDR</button></div><div class="rosetta-controls-end"><button type="button" class="rosetta-open-s1" hidden onclick="rosettaOpenS1(this)" title="SentinelOne does not document a link that pre-fills a query: this copies the query and opens your console">Copy &amp; open SentinelOne</button><button type="button" class="rosetta-open-def" hidden onclick="rosettaOpenDefender(this)" title="Microsoft documents a Share link in the portal but not its URL format: this copies the query and opens Advanced hunting">Copy &amp; open Defender</button><button type="button" class="rosetta-fallback-copy" data-rosetta-copy-label="Copy CQL" onclick="rosettaCopy(this)">Copy CQL</button></div></div><div class="rosetta-pane" data-lang="cql" id="cql3-pane" role="tabpanel" aria-labelledby="cql3-tab"><pre class="cql" id="cql3"><span class="cm">// HUNT: Listener on a port taken from extracted configurations</span>
+<span class="cm">// MITRE: T1571, T1059.004</span>
+<span class="cm">// CONF: medium  FP: medium  COST: medium</span>
+<span class="cm">// REQUIRES: Falcon Linux network listen and process telemetry</span>
+<span class="cm">// FALSE POSITIVES: services that legitimately use one of these ports, most likely 4040</span>
+<span class="cm">// TUNING: exclude verified service binaries by ImageFileName and port together. 35895 and 49413 fall in the Linux ephemeral range, so read the process before acting.</span>
+<span class="cm">// LOOKBACK: set in the time picker. 30d or more recommended.</span>
+#event_simpleName=NetworkListenIP4 event_platform=Lin
+| in(LocalPort, values=[35895, 8958, 49413, 4040, 7110])
+| falconPID := ContextProcessId
+| join(query={#event_simpleName=ProcessRollup2 event_platform=Lin | select([aid, TargetProcessId, ImageFileName, CommandLine])}, field=[aid, falconPID], key=[aid, TargetProcessId], include=[ImageFileName, CommandLine], mode=left, limit=200000)
+| table([@timestamp, aid, ComputerName, LocalAddressIP4, LocalPort, ImageFileName, CommandLine], limit=2000)</pre></div><div class="rosetta-pane" data-lang="powerquery" id="powerquery3-pane" role="tabpanel" aria-labelledby="powerquery3-tab" hidden><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>SentinelOne Linux agent events in the data lake</li></ul></section><section><h4>Required fields</h4><ul><li><code>event.type</code>: Event type</li><li><code>endpoint.os</code>: Operating system</li><li><code>src.port.number</code>: Local port</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">event.type = &#x27;IP Listen&#x27;
+| limit 5
+| columns event.type, endpoint.os, src.port.number</pre></section></div></details><pre class="siem-code powerquery" id="powerquery3" data-language="powerquery" data-rosetta-query-id="cql3" data-lookback="7d">// HUNT: Listener on a port taken from extracted configurations
+// SCHEMA PROFILE: sentinelone-endpoint-ocsf
+// MITRE: T1571, T1059.004
+// CONF: medium | FP: medium
+// FALSE POSITIVES: services that legitimately use one of these ports, most likely 4040
+// EQUIVALENCE: approximate-analytic - Uses the listen event&#x27;s own acting-process fields in place of the CQL&#x27;s join. The listen event type and its local-port field are not verified against a tenant.
+// REQUIRES: SentinelOne Linux IP Listen telemetry
+// TUNING: Exclude verified service binaries by image path and port together. 35895 and 49413 fall in the Linux ephemeral range, so read the process before acting.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: If the tenant records no IP Listen events this returns nothing; confirm with the readiness test first.
+// VALIDATION LEVEL: static-reviewed
+event.type = &#x27;IP Listen&#x27; endpoint.os = &#x27;linux&#x27; src.port.number in (35895, 8958, 49413, 4040, 7110)
+| columns event.time, endpoint.name, src.ip.address, src.port.number, src.process.image.path, src.process.cmdline
+| sort -event.time
+| limit 1000</pre></div><div class="rosetta-pane" data-lang="kql" id="kql3-pane" role="tabpanel" aria-labelledby="kql3-tab" hidden><details class="rosetta-automated-validation" data-status="static-passed"><summary>Automated validation: static-passed</summary><div class="rosetta-automated-validation-body"><div>Static schema: passed (0 errors, 0 warnings)</div><div>Positive fixtures: 0/0 · Benign fixtures: 0/0</div><div>Evidence: recorded in the build's validation report (not published)</div><div>Checked: 2026-12-26T12:30:22Z · siem-query-rosetta-kql-validator/1.0.0</div></div></details><details class="rosetta-requirements"><summary>4 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>DeviceNetworkEvents</li></ul></section><section><h4>Required fields</h4><ul><li><code>Timestamp</code>: Event time</li><li><code>ActionType</code>: Action type</li><li><code>LocalPort</code>: Local port</li><li><code>InitiatingProcessFolderPath</code>: Owning image path</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">DeviceNetworkEvents
+| where Timestamp &gt; ago(1d)
+| project Timestamp, ActionType, LocalPort, InitiatingProcessFolderPath
+| take 5</pre></section></div></details><pre class="siem-code kql" id="kql3" data-language="kql" data-rosetta-query-id="cql3" data-lookback="7d">// HUNT: Listener on a port taken from extracted configurations
+// SCHEMA PROFILE: microsoft-defender-xdr
+// MITRE: T1571, T1059.004
+// CONF: medium | FP: medium
+// FALSE POSITIVES: services that legitimately use one of these ports, most likely 4040
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same port list on listening-socket events; the owning process is on the row, so no join is needed.
+// REQUIRES: Defender for Endpoint on Linux network events
+// TUNING: Exclude verified service binaries by image path and port together. 35895 and 49413 fall in the Linux ephemeral range, so read the process before acting.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: Listeners opened before collection began are not seen.
+// VALIDATION LEVEL: schema-aligned
+// AUTOMATED VALIDATION: static-passed; static=passed; fixtures=0/0
+DeviceNetworkEvents
+| where Timestamp &gt;= ago(30d)
+| where ActionType == &quot;ListeningConnectionCreated&quot;
+| where LocalPort in (35895, 8958, 49413, 4040, 7110)
+| where InitiatingProcessFolderPath startswith &quot;/&quot;
+| project Timestamp, ReportId, DeviceId, DeviceName, LocalIP, LocalPort, InitiatingProcessFolderPath, InitiatingProcessCommandLine, InitiatingProcessSHA1
+| sort by Timestamp desc
+| take 200</pre></div></div></div></div>
+<div class="query-card">
+<div class="qc-header"><span class="qc-title">Q4 · Any listener owned by a bare-named process outside system paths</span>
+<div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-med">COST MEDIUM</span></div>
+<div class="qc-actions"><button class="btn-copy" onclick="copyQuery('cql4',this)">Copy CQL</button><button class="btn-falcon" onclick="openFalcon('cql4')">Open in Falcon</button></div></div>
+<div class="qc-body"><p><strong>Looks for:</strong> Port-independent version of Q3 for the bind-shell mode. It keeps listeners whose owner has a one-word command line and a non-system executable path. <strong>FP:</strong> self-contained application servers started without arguments from /opt or a home directory.</p>
+<div class="rosetta-query-shell" data-siem-rosetta-version="1.3" data-rosetta-query-id="cql4"><div class="rosetta-release"><span class="rosetta-badge level">Validation: schema-aligned, static-reviewed</span><span class="rosetta-badge">Automated: static-passed</span><span class="rosetta-badge">Equivalence: approximate-analytic, equivalent-with-schema-assumptions</span><span class="rosetta-badge">Profiles: microsoft-defender-xdr, sentinelone-endpoint-ocsf</span></div><details class="rosetta-details"><summary>Known limitations and deployment notes</summary><ul><li>PowerQuery: If the tenant records no IP Listen events this returns nothing.</li><li>PowerQuery assumes: IP Listen events exist on the tenant and carry the listening process in src.process fields.</li><li>KQL – Defender XDR: Listeners opened before collection began are not seen.</li><li>KQL – Defender XDR assumes: Linux sensors record ListeningConnectionCreated.</li></ul></details><div class="rosetta-controls"><div class="rosetta-tabs" role="tablist" aria-label="SIEM query language"><button type="button" class="rosetta-tab" role="tab" id="cql4-tab" aria-controls="cql4-pane" aria-selected="true" data-language="cql" tabindex="0" onclick="rosettaSwitch(this)">CQL</button><button type="button" class="rosetta-tab" role="tab" id="powerquery4-tab" aria-controls="powerquery4-pane" aria-selected="false" data-language="powerquery" tabindex="-1" onclick="rosettaSwitch(this)">PowerQuery</button><button type="button" class="rosetta-tab" role="tab" id="kql4-tab" aria-controls="kql4-pane" aria-selected="false" data-language="kql" tabindex="-1" onclick="rosettaSwitch(this)">KQL – Defender XDR</button></div><div class="rosetta-controls-end"><button type="button" class="rosetta-open-s1" hidden onclick="rosettaOpenS1(this)" title="SentinelOne does not document a link that pre-fills a query: this copies the query and opens your console">Copy &amp; open SentinelOne</button><button type="button" class="rosetta-open-def" hidden onclick="rosettaOpenDefender(this)" title="Microsoft documents a Share link in the portal but not its URL format: this copies the query and opens Advanced hunting">Copy &amp; open Defender</button><button type="button" class="rosetta-fallback-copy" data-rosetta-copy-label="Copy CQL" onclick="rosettaCopy(this)">Copy CQL</button></div></div><div class="rosetta-pane" data-lang="cql" id="cql4-pane" role="tabpanel" aria-labelledby="cql4-tab"><pre class="cql" id="cql4"><span class="cm">// HUNT: Any listener owned by a bare-named process outside system paths</span>
+<span class="cm">// MITRE: T1571, T1036.011</span>
+<span class="cm">// CONF: high  FP: medium  COST: medium</span>
+<span class="cm">// REQUIRES: Falcon Linux network listen and process telemetry, with the process start inside the search window</span>
+<span class="cm">// FALSE POSITIVES: self-contained application servers started without arguments from /opt or a home directory</span>
+<span class="cm">// TUNING: exclude verified application paths. Widen the window if a long-running process is missing.</span>
+<span class="cm">// LOOKBACK: set in the time picker. 30d or more recommended.</span>
+#event_simpleName=NetworkListenIP4 event_platform=Lin
+| falconPID := ContextProcessId
+| join(query={#event_simpleName=ProcessRollup2 event_platform=Lin | CommandLine=/^(\/sbin\/)?[A-Za-z][A-Za-z0-9_.\-]{1,15}\s*$/ | ImageFileName!=/^\/(usr\/)?(sbin|bin|lib|lib64|libexec)\// | select([aid, TargetProcessId, ImageFileName, CommandLine])}, field=[aid, falconPID], key=[aid, TargetProcessId], include=[ImageFileName, CommandLine], limit=200000)
+| table([@timestamp, aid, ComputerName, LocalAddressIP4, LocalPort, ImageFileName, CommandLine], limit=2000)</pre></div><div class="rosetta-pane" data-lang="powerquery" id="powerquery4-pane" role="tabpanel" aria-labelledby="powerquery4-tab" hidden><details class="rosetta-requirements"><summary>4 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>SentinelOne Linux agent events in the data lake</li></ul></section><section><h4>Required fields</h4><ul><li><code>event.type</code>: Event type</li><li><code>endpoint.os</code>: Operating system</li><li><code>src.process.cmdline</code>: Owning command line</li><li><code>src.process.image.path</code>: Owning image path</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">event.type = &#x27;IP Listen&#x27;
+| limit 5
+| columns event.type, endpoint.os, src.process.cmdline, src.process.image.path</pre></section></div></details><pre class="siem-code powerquery" id="powerquery4" data-language="powerquery" data-rosetta-query-id="cql4" data-lookback="7d">// HUNT: Any listener owned by a bare-named process outside system paths
+// SCHEMA PROFILE: sentinelone-endpoint-ocsf
+// MITRE: T1571, T1036.011
+// CONF: high | FP: medium
+// FALSE POSITIVES: self-contained application servers started without arguments from /opt or a home directory
+// EQUIVALENCE: approximate-analytic - Filters the listen event&#x27;s own acting-process fields in place of the CQL&#x27;s join to process starts. The listen event type is not verified against a tenant.
+// REQUIRES: SentinelOne Linux IP Listen telemetry
+// TUNING: Exclude verified application paths.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: If the tenant records no IP Listen events this returns nothing.
+// VALIDATION LEVEL: static-reviewed
+event.type = &#x27;IP Listen&#x27; endpoint.os = &#x27;linux&#x27; src.process.cmdline matches:matchcase &#x27;^(/sbin/)?[A-Za-z][A-Za-z0-9_.-]{1,15}\\s*$&#x27;
+| filter !(src.process.image.path matches:matchcase &#x27;^/(usr/)?(sbin|bin|lib|lib64|libexec)/&#x27;)
+| columns event.time, endpoint.name, src.ip.address, src.port.number, src.process.image.path, src.process.cmdline
+| sort -event.time
+| limit 1000</pre></div><div class="rosetta-pane" data-lang="kql" id="kql4-pane" role="tabpanel" aria-labelledby="kql4-tab" hidden><details class="rosetta-automated-validation" data-status="static-passed"><summary>Automated validation: static-passed</summary><div class="rosetta-automated-validation-body"><div>Static schema: passed (0 errors, 0 warnings)</div><div>Positive fixtures: 0/0 · Benign fixtures: 0/0</div><div>Evidence: recorded in the build's validation report (not published)</div><div>Checked: 2026-12-26T12:30:22Z · siem-query-rosetta-kql-validator/1.0.0</div></div></details><details class="rosetta-requirements"><summary>4 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>DeviceNetworkEvents</li></ul></section><section><h4>Required fields</h4><ul><li><code>Timestamp</code>: Event time</li><li><code>ActionType</code>: Action type</li><li><code>InitiatingProcessFolderPath</code>: Owning image path</li><li><code>InitiatingProcessCommandLine</code>: Owning command line</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">DeviceNetworkEvents
+| where Timestamp &gt; ago(1d)
+| project Timestamp, ActionType, InitiatingProcessFolderPath, InitiatingProcessCommandLine
+| take 5</pre></section></div></details><pre class="siem-code kql" id="kql4" data-language="kql" data-rosetta-query-id="cql4" data-lookback="7d">// HUNT: Any listener owned by a bare-named process outside system paths
+// SCHEMA PROFILE: microsoft-defender-xdr
+// MITRE: T1571, T1036.011
+// CONF: high | FP: medium
+// FALSE POSITIVES: self-contained application servers started without arguments from /opt or a home directory
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same process-shape predicates applied to the owning process of listening-socket events; no join is needed.
+// REQUIRES: Defender for Endpoint on Linux network events
+// TUNING: Exclude verified application paths.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: Listeners opened before collection began are not seen.
+// VALIDATION LEVEL: schema-aligned
+// AUTOMATED VALIDATION: static-passed; static=passed; fixtures=0/0
+DeviceNetworkEvents
+| where Timestamp &gt;= ago(30d)
+| where ActionType == &quot;ListeningConnectionCreated&quot;
+| where InitiatingProcessFolderPath startswith &quot;/&quot;
+| where InitiatingProcessCommandLine matches regex @&quot;^(/sbin/)?[A-Za-z][A-Za-z0-9_.-]{1,15}\s*$&quot;
+| where not(InitiatingProcessFolderPath matches regex @&quot;^/(usr/)?(sbin|bin|lib|lib64|libexec)/&quot;)
+| project Timestamp, ReportId, DeviceId, DeviceName, LocalIP, LocalPort, InitiatingProcessFolderPath, InitiatingProcessCommandLine, InitiatingProcessSHA1
+| sort by Timestamp desc
+| take 200</pre></div></div></div></div>
+<div class="query-card">
+<div class="qc-header"><span class="qc-title">Q5 · Connect-back to IP addresses from extracted configurations</span>
+<div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-low">FP LOW</span><span class="badge b-med">COST MEDIUM</span></div>
+<div class="qc-actions"><button class="btn-copy" onclick="copyQuery('cql5',this)">Copy CQL</button><button class="btn-falcon" onclick="openFalcon('cql5')">Open in Falcon</button></div></div>
+<div class="qc-body"><p><strong>Looks for:</strong> Outbound connections to the three addresses found in connect-back style configurations of similar samples. These do not apply to the analysed bind-shell sample, which initiates nothing. <strong>FP:</strong> reassigned cloud hosting addresses.</p>
+<div class="rosetta-query-shell" data-siem-rosetta-version="1.3" data-rosetta-query-id="cql5"><div class="rosetta-release"><span class="rosetta-badge level">Validation: schema-aligned, static-reviewed</span><span class="rosetta-badge">Automated: static-passed</span><span class="rosetta-badge">Equivalence: equivalent-with-schema-assumptions</span><span class="rosetta-badge">Profiles: microsoft-defender-xdr, sentinelone-endpoint-ocsf</span></div><details class="rosetta-details"><summary>Known limitations and deployment notes</summary><ul><li>PowerQuery: Addresses can be reassigned by the hosting provider.</li><li>PowerQuery assumes: endpoint.os reports linux on Linux agents.</li><li>KQL – Defender XDR: Addresses can be reassigned by the hosting provider.</li><li>KQL – Defender XDR assumes: FolderPath holds the full image path on Linux sensors.</li></ul></details><div class="rosetta-controls"><div class="rosetta-tabs" role="tablist" aria-label="SIEM query language"><button type="button" class="rosetta-tab" role="tab" id="cql5-tab" aria-controls="cql5-pane" aria-selected="true" data-language="cql" tabindex="0" onclick="rosettaSwitch(this)">CQL</button><button type="button" class="rosetta-tab" role="tab" id="powerquery5-tab" aria-controls="powerquery5-pane" aria-selected="false" data-language="powerquery" tabindex="-1" onclick="rosettaSwitch(this)">PowerQuery</button><button type="button" class="rosetta-tab" role="tab" id="kql5-tab" aria-controls="kql5-pane" aria-selected="false" data-language="kql" tabindex="-1" onclick="rosettaSwitch(this)">KQL – Defender XDR</button></div><div class="rosetta-controls-end"><button type="button" class="rosetta-open-s1" hidden onclick="rosettaOpenS1(this)" title="SentinelOne does not document a link that pre-fills a query: this copies the query and opens your console">Copy &amp; open SentinelOne</button><button type="button" class="rosetta-open-def" hidden onclick="rosettaOpenDefender(this)" title="Microsoft documents a Share link in the portal but not its URL format: this copies the query and opens Advanced hunting">Copy &amp; open Defender</button><button type="button" class="rosetta-fallback-copy" data-rosetta-copy-label="Copy CQL" onclick="rosettaCopy(this)">Copy CQL</button></div></div><div class="rosetta-pane" data-lang="cql" id="cql5-pane" role="tabpanel" aria-labelledby="cql5-tab"><pre class="cql" id="cql5"><span class="cm">// HUNT: Connect-back to IP addresses from extracted configurations</span>
+<span class="cm">// MITRE: T1573.001, T1041</span>
+<span class="cm">// CONF: medium  FP: low  COST: medium</span>
+<span class="cm">// REQUIRES: Falcon Linux network connect and process telemetry</span>
+<span class="cm">// FALSE POSITIVES: reassigned cloud hosting addresses</span>
+<span class="cm">// TUNING: confirm the owning process before escalating, and retire the addresses at expiry.</span>
+<span class="cm">// LOOKBACK: set in the time picker. 30d or more recommended.</span>
+#event_simpleName=NetworkConnectIP4 event_platform=Lin
+| in(RemoteAddressIP4, values=["194.233.171.63", "172.105.131.142", "95.179.148.90"])
+| falconPID := ContextProcessId
+| join(query={#event_simpleName=ProcessRollup2 event_platform=Lin | select([aid, TargetProcessId, ImageFileName, CommandLine])}, field=[aid, falconPID], key=[aid, TargetProcessId], include=[ImageFileName, CommandLine], mode=left, limit=200000)
+| table([@timestamp, aid, ComputerName, RemoteAddressIP4, RemotePort, ImageFileName, CommandLine], limit=2000)</pre></div><div class="rosetta-pane" data-lang="powerquery" id="powerquery5-pane" role="tabpanel" aria-labelledby="powerquery5-tab" hidden><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>SentinelOne Linux agent events in the data lake</li></ul></section><section><h4>Required fields</h4><ul><li><code>event.type</code>: Event type</li><li><code>endpoint.os</code>: Operating system</li><li><code>dst.ip.address</code>: Remote address</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">event.type = &#x27;IP Connect&#x27;
+| limit 5
+| columns event.type, endpoint.os, dst.ip.address</pre></section></div></details><pre class="siem-code powerquery" id="powerquery5" data-language="powerquery" data-rosetta-query-id="cql5" data-lookback="7d">// HUNT: Connect-back to IP addresses from extracted configurations
+// SCHEMA PROFILE: sentinelone-endpoint-ocsf
+// MITRE: T1573.001, T1041
+// CONF: medium | FP: low
+// FALSE POSITIVES: reassigned cloud hosting addresses
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same three remote addresses on outbound connection events with the acting process on the row.
+// REQUIRES: SentinelOne Linux network connect telemetry
+// TUNING: Confirm the owning process before escalating, and retire the addresses at expiry.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: Addresses can be reassigned by the hosting provider.
+// VALIDATION LEVEL: static-reviewed
+event.type = &#x27;IP Connect&#x27; endpoint.os = &#x27;linux&#x27; dst.ip.address in (&#x27;194.233.171.63&#x27;, &#x27;172.105.131.142&#x27;, &#x27;95.179.148.90&#x27;)
+| columns event.time, endpoint.name, dst.ip.address, dst.port.number, src.process.image.path, src.process.cmdline
+| sort -event.time
+| limit 1000</pre></div><div class="rosetta-pane" data-lang="kql" id="kql5-pane" role="tabpanel" aria-labelledby="kql5-tab" hidden><details class="rosetta-automated-validation" data-status="static-passed"><summary>Automated validation: static-passed</summary><div class="rosetta-automated-validation-body"><div>Static schema: passed (0 errors, 0 warnings)</div><div>Positive fixtures: 0/0 · Benign fixtures: 0/0</div><div>Evidence: recorded in the build's validation report (not published)</div><div>Checked: 2026-12-26T12:30:22Z · siem-query-rosetta-kql-validator/1.0.0</div></div></details><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>DeviceNetworkEvents</li></ul></section><section><h4>Required fields</h4><ul><li><code>Timestamp</code>: Event time</li><li><code>RemoteIP</code>: Remote address</li><li><code>InitiatingProcessFolderPath</code>: Owning image path</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">DeviceNetworkEvents
+| where Timestamp &gt; ago(1d)
+| project Timestamp, RemoteIP, InitiatingProcessFolderPath
+| take 5</pre></section></div></details><pre class="siem-code kql" id="kql5" data-language="kql" data-rosetta-query-id="cql5" data-lookback="7d">// HUNT: Connect-back to IP addresses from extracted configurations
+// SCHEMA PROFILE: microsoft-defender-xdr
+// MITRE: T1573.001, T1041
+// CONF: medium | FP: low
+// FALSE POSITIVES: reassigned cloud hosting addresses
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same three remote addresses with the owning process on the row.
+// REQUIRES: Defender for Endpoint on Linux network events
+// TUNING: Confirm the owning process before escalating, and retire the addresses at expiry.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: Addresses can be reassigned by the hosting provider.
+// VALIDATION LEVEL: schema-aligned
+// AUTOMATED VALIDATION: static-passed; static=passed; fixtures=0/0
+DeviceNetworkEvents
+| where Timestamp &gt;= ago(30d)
+| where RemoteIP in (&quot;194.233.171.63&quot;, &quot;172.105.131.142&quot;, &quot;95.179.148.90&quot;)
+| where InitiatingProcessFolderPath startswith &quot;/&quot;
+| project Timestamp, ReportId, DeviceId, DeviceName, ActionType, RemoteIP, RemotePort, InitiatingProcessFolderPath, InitiatingProcessCommandLine
+| sort by Timestamp desc
+| take 200</pre></div></div></div></div>
+<div class="query-card">
+<div class="qc-header"><span class="qc-title">Q6 · SHA-1 retro-hunt for the eleven published hashes</span>
+<div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+<div class="qc-actions"><button class="btn-copy" onclick="copyQuery('cql6',this)">Copy CQL</button><button class="btn-falcon" onclick="openFalcon('cql6')">Open in Falcon</button></div></div>
+<div class="qc-body"><p><strong>Looks for:</strong> Process executions matching any published SHA-1. Falcon IOC Management cannot import SHA-1, so this query is the way to sweep them. Run Q7 first: an empty result only counts if SHA1HashData is populated for Linux in your tenant. <strong>FP:</strong> none expected for an exact hash match.</p>
+<div class="rosetta-query-shell" data-siem-rosetta-version="1.3" data-rosetta-query-id="cql6"><div class="rosetta-release"><span class="rosetta-badge level">Validation: schema-aligned, static-reviewed</span><span class="rosetta-badge">Automated: static-passed</span><span class="rosetta-badge">Equivalence: equivalent-with-schema-assumptions, telemetry-gap</span><span class="rosetta-badge">Profiles: microsoft-defender-xdr, sentinelone-endpoint-ocsf</span></div><details class="rosetta-details"><summary>Known limitations and deployment notes</summary><ul><li>PowerQuery: A file present before the agent saw it is not found.</li><li>PowerQuery assumes: SHA-1 is populated for Linux images and files.</li><li>KQL – Defender XDR: Files written but never executed are not covered; run the same hash list over DeviceFileEvents.</li><li>KQL – Defender XDR assumes: SHA1 is populated for Linux images.</li></ul></details><div class="rosetta-controls"><div class="rosetta-tabs" role="tablist" aria-label="SIEM query language"><button type="button" class="rosetta-tab" role="tab" id="cql6-tab" aria-controls="cql6-pane" aria-selected="true" data-language="cql" tabindex="0" onclick="rosettaSwitch(this)">CQL</button><button type="button" class="rosetta-tab" role="tab" id="powerquery6-tab" aria-controls="powerquery6-pane" aria-selected="false" data-language="powerquery" tabindex="-1" onclick="rosettaSwitch(this)">PowerQuery</button><button type="button" class="rosetta-tab" role="tab" id="kql6-tab" aria-controls="kql6-pane" aria-selected="false" data-language="kql" tabindex="-1" onclick="rosettaSwitch(this)">KQL – Defender XDR</button></div><div class="rosetta-controls-end"><button type="button" class="rosetta-open-s1" hidden onclick="rosettaOpenS1(this)" title="SentinelOne does not document a link that pre-fills a query: this copies the query and opens your console">Copy &amp; open SentinelOne</button><button type="button" class="rosetta-open-def" hidden onclick="rosettaOpenDefender(this)" title="Microsoft documents a Share link in the portal but not its URL format: this copies the query and opens Advanced hunting">Copy &amp; open Defender</button><button type="button" class="rosetta-fallback-copy" data-rosetta-copy-label="Copy CQL" onclick="rosettaCopy(this)">Copy CQL</button></div></div><div class="rosetta-pane" data-lang="cql" id="cql6-pane" role="tabpanel" aria-labelledby="cql6-tab"><pre class="cql" id="cql6"><span class="cm">// HUNT: SHA-1 retro-hunt for the eleven published hashes</span>
+<span class="cm">// MITRE: T1059.004</span>
+<span class="cm">// CONF: high  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: Falcon Linux telemetry with SHA1HashData populated</span>
+<span class="cm">// FALSE POSITIVES: none expected for an exact hash match</span>
+<span class="cm">// TUNING: no exclusion needed. Verify the SHA-256 of any hit and add that observed value to IOC Management as detect.</span>
+<span class="cm">// LOOKBACK: set in the time picker. 30d or more recommended.</span>
+#event_simpleName=/^(ProcessRollup2|ELFFileWritten)$/ event_platform=Lin
+| in(SHA1HashData, values=[
+    "b1862e1f31e79fa2388da314f50146761e3a7b64",
+    "95cac022787ff610c593d4cf5f903e49f3e4d1da",
+    "284e8a0b6b8d5bd7fd657fbe011137914ec1fb61",
+    "517a4f1c197b1c757df23a57b85562dd07e13d4e",
+    "3f6f9c376c6049131374aaaf2518c91db28501a8",
+    "a7a1b6191ca1c39111bc6381e2c9003d38918bcf",
+    "86ac9177d8cd0bd02b4a3b010a528c8f4db9d586",
+    "254fb4f4ebb48d779dad37c672e26a6b9a67bbf8",
+    "ebb9f634ae7fec9b4627b7d33479ea802454e661",
+    "2c659f552f54428dc6bc8c7212741e897344b7a0",
+    "6f01cd49c559ff36f86ddb79d1833f591f81c9ea"
+  ])
+| table([@timestamp, #event_simpleName, aid, ComputerName, UserName, ImageFileName, TargetFileName, CommandLine, SHA1HashData, SHA256HashData], limit=2000)</pre></div><div class="rosetta-pane" data-lang="powerquery" id="powerquery6-pane" role="tabpanel" aria-labelledby="powerquery6-tab" hidden><details class="rosetta-requirements"><summary>4 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>SentinelOne Linux agent events in the data lake</li></ul></section><section><h4>Required fields</h4><ul><li><code>event.type</code>: Event type</li><li><code>endpoint.os</code>: Operating system</li><li><code>tgt.process.image.sha1</code>: Created image SHA1</li><li><code>tgt.file.sha1</code>: Written file SHA1</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">event.type = &#x27;Process Creation&#x27;
+| limit 5
+| columns event.type, endpoint.os, tgt.process.image.sha1, tgt.file.sha1</pre></section></div></details><pre class="siem-code powerquery" id="powerquery6" data-language="powerquery" data-rosetta-query-id="cql6" data-lookback="7d">// HUNT: SHA-1 retro-hunt for the eleven published hashes
+// SCHEMA PROFILE: sentinelone-endpoint-ocsf
+// MITRE: T1059.004
+// CONF: high | FP: low
+// FALSE POSITIVES: none expected for an exact hash match
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same eleven SHA-1 values against executed images and newly created files.
+// REQUIRES: SentinelOne Linux process and file telemetry with SHA-1 populated
+// TUNING: No exclusion needed. Verify any hit and add the observed SHA-256 as a detection indicator.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A file present before the agent saw it is not found.
+// VALIDATION LEVEL: static-reviewed
+endpoint.os = &#x27;linux&#x27; ((event.type = &#x27;Process Creation&#x27; tgt.process.image.sha1 in:anycase (&#x27;b1862e1f31e79fa2388da314f50146761e3a7b64&#x27;, &#x27;95cac022787ff610c593d4cf5f903e49f3e4d1da&#x27;, &#x27;284e8a0b6b8d5bd7fd657fbe011137914ec1fb61&#x27;, &#x27;517a4f1c197b1c757df23a57b85562dd07e13d4e&#x27;, &#x27;3f6f9c376c6049131374aaaf2518c91db28501a8&#x27;, &#x27;a7a1b6191ca1c39111bc6381e2c9003d38918bcf&#x27;, &#x27;86ac9177d8cd0bd02b4a3b010a528c8f4db9d586&#x27;, &#x27;254fb4f4ebb48d779dad37c672e26a6b9a67bbf8&#x27;, &#x27;ebb9f634ae7fec9b4627b7d33479ea802454e661&#x27;, &#x27;2c659f552f54428dc6bc8c7212741e897344b7a0&#x27;, &#x27;6f01cd49c559ff36f86ddb79d1833f591f81c9ea&#x27;)) or (event.type = &#x27;File Creation&#x27; tgt.file.sha1 in:anycase (&#x27;b1862e1f31e79fa2388da314f50146761e3a7b64&#x27;, &#x27;95cac022787ff610c593d4cf5f903e49f3e4d1da&#x27;, &#x27;284e8a0b6b8d5bd7fd657fbe011137914ec1fb61&#x27;, &#x27;517a4f1c197b1c757df23a57b85562dd07e13d4e&#x27;, &#x27;3f6f9c376c6049131374aaaf2518c91db28501a8&#x27;, &#x27;a7a1b6191ca1c39111bc6381e2c9003d38918bcf&#x27;, &#x27;86ac9177d8cd0bd02b4a3b010a528c8f4db9d586&#x27;, &#x27;254fb4f4ebb48d779dad37c672e26a6b9a67bbf8&#x27;, &#x27;ebb9f634ae7fec9b4627b7d33479ea802454e661&#x27;, &#x27;2c659f552f54428dc6bc8c7212741e897344b7a0&#x27;, &#x27;6f01cd49c559ff36f86ddb79d1833f591f81c9ea&#x27;)))
+| columns event.time, endpoint.name, event.type, tgt.process.image.path, tgt.process.cmdline, tgt.file.path, tgt.process.image.sha1, tgt.file.sha1
+| sort -event.time
+| limit 1000</pre></div><div class="rosetta-pane" data-lang="kql" id="kql6-pane" role="tabpanel" aria-labelledby="kql6-tab" hidden><details class="rosetta-automated-validation" data-status="static-passed"><summary>Automated validation: static-passed</summary><div class="rosetta-automated-validation-body"><div>Static schema: passed (0 errors, 0 warnings)</div><div>Positive fixtures: 0/0 · Benign fixtures: 0/0</div><div>Evidence: recorded in the build's validation report (not published)</div><div>Checked: 2026-12-26T12:30:22Z · siem-query-rosetta-kql-validator/1.0.0</div></div></details><details class="rosetta-requirements"><summary>2 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>DeviceProcessEvents</li></ul></section><section><h4>Required fields</h4><ul><li><code>Timestamp</code>: Event time</li><li><code>SHA1</code>: SHA1</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">DeviceProcessEvents
+| where Timestamp &gt; ago(1d)
+| project Timestamp, SHA1
+| take 5</pre></section></div></details><pre class="siem-code kql" id="kql6" data-language="kql" data-rosetta-query-id="cql6" data-lookback="7d">// HUNT: SHA-1 retro-hunt for the eleven published hashes
+// SCHEMA PROFILE: microsoft-defender-xdr
+// MITRE: T1059.004
+// CONF: high | FP: low
+// FALSE POSITIVES: none expected for an exact hash match
+// EQUIVALENCE: telemetry-gap - Covers executed images only; the file-written half of the CQL needs a second table.
+// REQUIRES: Defender for Endpoint on Linux process events with SHA1 populated
+// TUNING: No exclusion needed. Verify any hit and add the observed SHA-256 as a detection indicator.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: Files written but never executed are not covered; run the same hash list over DeviceFileEvents.
+// VALIDATION LEVEL: schema-aligned
+// AUTOMATED VALIDATION: static-passed; static=passed; fixtures=0/0
+DeviceProcessEvents
+| where Timestamp &gt;= ago(30d)
+| where SHA1 in~ (&quot;b1862e1f31e79fa2388da314f50146761e3a7b64&quot;, &quot;95cac022787ff610c593d4cf5f903e49f3e4d1da&quot;, &quot;284e8a0b6b8d5bd7fd657fbe011137914ec1fb61&quot;, &quot;517a4f1c197b1c757df23a57b85562dd07e13d4e&quot;, &quot;3f6f9c376c6049131374aaaf2518c91db28501a8&quot;, &quot;a7a1b6191ca1c39111bc6381e2c9003d38918bcf&quot;, &quot;86ac9177d8cd0bd02b4a3b010a528c8f4db9d586&quot;, &quot;254fb4f4ebb48d779dad37c672e26a6b9a67bbf8&quot;, &quot;ebb9f634ae7fec9b4627b7d33479ea802454e661&quot;, &quot;2c659f552f54428dc6bc8c7212741e897344b7a0&quot;, &quot;6f01cd49c559ff36f86ddb79d1833f591f81c9ea&quot;)
+| project Timestamp, ReportId, DeviceId, DeviceName, AccountName, InitiatingProcessFileName, FolderPath, ProcessCommandLine, SHA1, SHA256
+| sort by Timestamp desc
+| take 200</pre></div></div></div></div>
+<div class="query-card">
+<div class="qc-header"><span class="qc-title">Q7 · Coverage check: is SHA1HashData populated on Linux</span>
+<div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-med">COST MEDIUM</span></div>
+<div class="qc-actions"><button class="btn-copy" onclick="copyQuery('cql7',this)">Copy CQL</button><button class="btn-falcon" onclick="openFalcon('cql7')">Open in Falcon</button></div></div>
+<div class="qc-body"><p><strong>Looks for:</strong> Not a detection. It counts how many Linux process events carry a usable SHA-1. If Populated is zero, Q6 is blind and file hashing on the host is the only way to use the hashes. <strong>FP:</strong> not applicable.</p>
+<div class="rosetta-query-shell" data-siem-rosetta-version="1.3" data-rosetta-query-id="cql7"><div class="rosetta-release"><span class="rosetta-badge level">Validation: schema-aligned, static-reviewed</span><span class="rosetta-badge">Automated: static-passed</span><span class="rosetta-badge">Equivalence: equivalent-with-schema-assumptions</span><span class="rosetta-badge">Profiles: microsoft-defender-xdr, sentinelone-endpoint-ocsf</span></div><details class="rosetta-details"><summary>Known limitations and deployment notes</summary><ul><li>PowerQuery: A coverage check, not a detection.</li><li>PowerQuery assumes: endpoint.os reports linux on Linux agents.</li><li>KQL – Defender XDR: A coverage check, not a detection. macOS devices are counted too.</li><li>KQL – Defender XDR assumes: A path starting with a slash identifies Linux or macOS devices.</li></ul></details><div class="rosetta-controls"><div class="rosetta-tabs" role="tablist" aria-label="SIEM query language"><button type="button" class="rosetta-tab" role="tab" id="cql7-tab" aria-controls="cql7-pane" aria-selected="true" data-language="cql" tabindex="0" onclick="rosettaSwitch(this)">CQL</button><button type="button" class="rosetta-tab" role="tab" id="powerquery7-tab" aria-controls="powerquery7-pane" aria-selected="false" data-language="powerquery" tabindex="-1" onclick="rosettaSwitch(this)">PowerQuery</button><button type="button" class="rosetta-tab" role="tab" id="kql7-tab" aria-controls="kql7-pane" aria-selected="false" data-language="kql" tabindex="-1" onclick="rosettaSwitch(this)">KQL – Defender XDR</button></div><div class="rosetta-controls-end"><button type="button" class="rosetta-open-s1" hidden onclick="rosettaOpenS1(this)" title="SentinelOne does not document a link that pre-fills a query: this copies the query and opens your console">Copy &amp; open SentinelOne</button><button type="button" class="rosetta-open-def" hidden onclick="rosettaOpenDefender(this)" title="Microsoft documents a Share link in the portal but not its URL format: this copies the query and opens Advanced hunting">Copy &amp; open Defender</button><button type="button" class="rosetta-fallback-copy" data-rosetta-copy-label="Copy CQL" onclick="rosettaCopy(this)">Copy CQL</button></div></div><div class="rosetta-pane" data-lang="cql" id="cql7-pane" role="tabpanel" aria-labelledby="cql7-tab"><pre class="cql" id="cql7"><span class="cm">// HUNT: Coverage check: is SHA1HashData populated on Linux</span>
+<span class="cm">// MITRE: None (telemetry check)</span>
+<span class="cm">// CONF: high  FP: low  COST: medium</span>
+<span class="cm">// REQUIRES: Falcon Linux process telemetry</span>
+<span class="cm">// FALSE POSITIVES: not applicable</span>
+<span class="cm">// TUNING: use a short window such as 1d to keep it cheap.</span>
+<span class="cm">// LOOKBACK: set in the time picker. 30d or more recommended.</span>
+#event_simpleName=ProcessRollup2 event_platform=Lin
+| Populated := if(SHA1HashData=/^(?!0{40})[0-9a-f]{40}$/i, then=1, else=0)
+| groupBy([], function=[count(as=Events), sum(Populated, as=Populated)])</pre></div><div class="rosetta-pane" data-lang="powerquery" id="powerquery7-pane" role="tabpanel" aria-labelledby="powerquery7-tab" hidden><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>SentinelOne Linux agent events in the data lake</li></ul></section><section><h4>Required fields</h4><ul><li><code>event.type</code>: Event type</li><li><code>endpoint.os</code>: Operating system</li><li><code>tgt.process.image.sha1</code>: Created image SHA1</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">event.type = &#x27;Process Creation&#x27;
+| limit 5
+| columns event.type, endpoint.os, tgt.process.image.sha1</pre></section></div></details><pre class="siem-code powerquery" id="powerquery7" data-language="powerquery" data-rosetta-query-id="cql7" data-lookback="1d">// HUNT: Coverage check: is SHA1HashData populated on Linux
+// SCHEMA PROFILE: sentinelone-endpoint-ocsf
+// CONF: high | FP: low
+// FALSE POSITIVES: not applicable
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same count of Linux process starts and of those carrying a non-zero 40-character SHA-1.
+// REQUIRES: SentinelOne Linux process-creation telemetry
+// TUNING: Use a short window such as 1d to keep it cheap.
+// LOOKBACK: 1d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A coverage check, not a detection.
+// VALIDATION LEVEL: static-reviewed
+event.type = &#x27;Process Creation&#x27; endpoint.os = &#x27;linux&#x27;
+| group events=count(), populated=count(tgt.process.image.sha1 matches &#x27;^[0-9a-f]{40}$&#x27; and !(tgt.process.image.sha1 matches &#x27;^0{40}$&#x27;))</pre></div><div class="rosetta-pane" data-lang="kql" id="kql7-pane" role="tabpanel" aria-labelledby="kql7-tab" hidden><details class="rosetta-automated-validation" data-status="static-passed"><summary>Automated validation: static-passed</summary><div class="rosetta-automated-validation-body"><div>Static schema: passed-with-warnings (0 errors, 1 warnings)</div><div>Positive fixtures: 0/0 · Benign fixtures: 0/0</div><div>Evidence: recorded in the build's validation report (not published)</div><div>Checked: 2026-12-26T12:30:22Z · siem-query-rosetta-kql-validator/1.0.0</div></div></details><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>DeviceProcessEvents</li></ul></section><section><h4>Required fields</h4><ul><li><code>Timestamp</code>: Event time</li><li><code>FolderPath</code>: Full path</li><li><code>SHA1</code>: SHA1</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">DeviceProcessEvents
+| where Timestamp &gt; ago(1d)
+| project Timestamp, FolderPath, SHA1
+| take 5</pre></section></div></details><pre class="siem-code kql" id="kql7" data-language="kql" data-rosetta-query-id="cql7" data-lookback="1d">// HUNT: Coverage check: is SHA1HashData populated on Linux
+// SCHEMA PROFILE: microsoft-defender-xdr
+// CONF: high | FP: low
+// FALSE POSITIVES: not applicable
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same count of process events and of those carrying a non-zero 40-character SHA-1.
+// REQUIRES: Defender for Endpoint on Linux process events
+// TUNING: Use a short window such as 1d to keep it cheap.
+// LOOKBACK: 1d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A coverage check, not a detection. macOS devices are counted too.
+// VALIDATION LEVEL: schema-aligned
+// AUTOMATED VALIDATION: static-passed; static=passed-with-warnings; fixtures=0/0
+DeviceProcessEvents
+| where Timestamp &gt;= ago(1d)
+| where FolderPath startswith &quot;/&quot;
+| summarize Events=count(), Populated=countif(SHA1 matches regex @&quot;^[0-9a-fA-F]{40}$&quot; and not(SHA1 matches regex @&quot;^0{40}$&quot;))</pre></div></div></div></div>
+<div class="query-card">
+<div class="qc-header"><span class="qc-title">Q8 · iptables source-port redirect to a hidden listener</span>
+<div class="qc-badges"><span class="badge b-low">CONF HIGH</span><span class="badge b-low">FP LOW</span><span class="badge b-low">COST LOW</span></div>
+<div class="qc-actions"><button class="btn-copy" onclick="copyQuery('cql8',this)">Copy CQL</button><button class="btn-falcon" onclick="openFalcon('cql8')">Open in Falcon</button></div></div>
+<div class="qc-body"><p><strong>Looks for:</strong> The startup command of one extracted configuration inserts a NAT PREROUTING rule that redirects TCP connections arriving from a source port range to the backdoor port. <strong>FP:</strong> rare port-mapping rules written by network administrators.</p>
+<div class="rosetta-query-shell" data-siem-rosetta-version="1.3" data-rosetta-query-id="cql8"><div class="rosetta-release"><span class="rosetta-badge level">Validation: schema-aligned, static-reviewed</span><span class="rosetta-badge">Automated: static-passed</span><span class="rosetta-badge">Equivalence: equivalent-with-schema-assumptions</span><span class="rosetta-badge">Profiles: microsoft-defender-xdr, sentinelone-endpoint-ocsf</span></div><details class="rosetta-details"><summary>Known limitations and deployment notes</summary><ul><li>PowerQuery: A process the agent did not observe starting is not captured.</li><li>PowerQuery: Rules loaded by other tools such as restore files are not seen.</li><li>PowerQuery assumes: endpoint.os reports linux on Linux agents.</li><li>KQL – Defender XDR: A process the agent did not observe starting is not captured.</li><li>KQL – Defender XDR: Rules loaded by other tools such as restore files are not seen.</li><li>KQL – Defender XDR assumes: FolderPath holds the full image path on Linux sensors.</li></ul></details><div class="rosetta-controls"><div class="rosetta-tabs" role="tablist" aria-label="SIEM query language"><button type="button" class="rosetta-tab" role="tab" id="cql8-tab" aria-controls="cql8-pane" aria-selected="true" data-language="cql" tabindex="0" onclick="rosettaSwitch(this)">CQL</button><button type="button" class="rosetta-tab" role="tab" id="powerquery8-tab" aria-controls="powerquery8-pane" aria-selected="false" data-language="powerquery" tabindex="-1" onclick="rosettaSwitch(this)">PowerQuery</button><button type="button" class="rosetta-tab" role="tab" id="kql8-tab" aria-controls="kql8-pane" aria-selected="false" data-language="kql" tabindex="-1" onclick="rosettaSwitch(this)">KQL – Defender XDR</button></div><div class="rosetta-controls-end"><button type="button" class="rosetta-open-s1" hidden onclick="rosettaOpenS1(this)" title="SentinelOne does not document a link that pre-fills a query: this copies the query and opens your console">Copy &amp; open SentinelOne</button><button type="button" class="rosetta-open-def" hidden onclick="rosettaOpenDefender(this)" title="Microsoft documents a Share link in the portal but not its URL format: this copies the query and opens Advanced hunting">Copy &amp; open Defender</button><button type="button" class="rosetta-fallback-copy" data-rosetta-copy-label="Copy CQL" onclick="rosettaCopy(this)">Copy CQL</button></div></div><div class="rosetta-pane" data-lang="cql" id="cql8-pane" role="tabpanel" aria-labelledby="cql8-tab"><pre class="cql" id="cql8"><span class="cm">// HUNT: iptables source-port redirect to a hidden listener</span>
+<span class="cm">// MITRE: T1685, T1571</span>
+<span class="cm">// CONF: high  FP: low  COST: low</span>
+<span class="cm">// REQUIRES: Falcon Linux process telemetry</span>
+<span class="cm">// FALSE POSITIVES: rare port-mapping rules written by network administrators</span>
+<span class="cm">// TUNING: a redirect keyed on the client source port is unusual. Allow-list the exact reviewed rule text only.</span>
+<span class="cm">// LOOKBACK: set in the time picker. 30d or more recommended.</span>
+#event_simpleName=ProcessRollup2 event_platform=Lin
+| CommandLine=/iptables/
+| CommandLine=/PREROUTING/
+| CommandLine=/--sport[\s=]+\d+:\d+/
+| CommandLine=/REDIRECT/
+| table([@timestamp, aid, ComputerName, UserName, ImageFileName, CommandLine, ParentBaseFileName], limit=2000)</pre></div><div class="rosetta-pane" data-lang="powerquery" id="powerquery8-pane" role="tabpanel" aria-labelledby="powerquery8-tab" hidden><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>SentinelOne Linux agent events in the data lake</li></ul></section><section><h4>Required fields</h4><ul><li><code>event.type</code>: Event type</li><li><code>endpoint.os</code>: Operating system</li><li><code>tgt.process.cmdline</code>: Created command line</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">event.type = &#x27;Process Creation&#x27;
+| limit 5
+| columns event.type, endpoint.os, tgt.process.cmdline</pre></section></div></details><pre class="siem-code powerquery" id="powerquery8" data-language="powerquery" data-rosetta-query-id="cql8" data-lookback="7d">// HUNT: iptables source-port redirect to a hidden listener
+// SCHEMA PROFILE: sentinelone-endpoint-ocsf
+// MITRE: T1685, T1571
+// CONF: high | FP: low
+// FALSE POSITIVES: rare port-mapping rules written by network administrators
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same four command-line predicates.
+// REQUIRES: SentinelOne Linux process-creation telemetry
+// TUNING: A redirect keyed on the client source port is unusual. Allow-list the exact reviewed rule text only.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A process the agent did not observe starting is not captured. Rules loaded by other tools such as restore files are not seen.
+// VALIDATION LEVEL: static-reviewed
+event.type = &#x27;Process Creation&#x27; endpoint.os = &#x27;linux&#x27; tgt.process.cmdline contains:matchcase &#x27;iptables&#x27; tgt.process.cmdline contains:matchcase &#x27;PREROUTING&#x27; tgt.process.cmdline contains:matchcase &#x27;REDIRECT&#x27; tgt.process.cmdline matches:matchcase &#x27;--sport[\\s=]+\\d+:\\d+&#x27;
+| columns event.time, endpoint.name, src.process.name, tgt.process.image.path, tgt.process.cmdline, tgt.process.image.sha1, tgt.process.image.sha256
+| sort -event.time
+| limit 1000</pre></div><div class="rosetta-pane" data-lang="kql" id="kql8-pane" role="tabpanel" aria-labelledby="kql8-tab" hidden><details class="rosetta-automated-validation" data-status="static-passed"><summary>Automated validation: static-passed</summary><div class="rosetta-automated-validation-body"><div>Static schema: passed (0 errors, 0 warnings)</div><div>Positive fixtures: 0/0 · Benign fixtures: 0/0</div><div>Evidence: recorded in the build's validation report (not published)</div><div>Checked: 2026-12-26T12:30:22Z · siem-query-rosetta-kql-validator/1.0.0</div></div></details><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>DeviceProcessEvents</li></ul></section><section><h4>Required fields</h4><ul><li><code>Timestamp</code>: Event time</li><li><code>FolderPath</code>: Full path</li><li><code>ProcessCommandLine</code>: Created command line</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">DeviceProcessEvents
+| where Timestamp &gt; ago(1d)
+| project Timestamp, FolderPath, ProcessCommandLine
+| take 5</pre></section></div></details><pre class="siem-code kql" id="kql8" data-language="kql" data-rosetta-query-id="cql8" data-lookback="7d">// HUNT: iptables source-port redirect to a hidden listener
+// SCHEMA PROFILE: microsoft-defender-xdr
+// MITRE: T1685, T1571
+// CONF: high | FP: low
+// FALSE POSITIVES: rare port-mapping rules written by network administrators
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same four command-line predicates.
+// REQUIRES: Defender for Endpoint on Linux process events
+// TUNING: A redirect keyed on the client source port is unusual. Allow-list the exact reviewed rule text only.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A process the agent did not observe starting is not captured. Rules loaded by other tools such as restore files are not seen.
+// VALIDATION LEVEL: schema-aligned
+// AUTOMATED VALIDATION: static-passed; static=passed; fixtures=0/0
+DeviceProcessEvents
+| where Timestamp &gt;= ago(30d)
+| where FolderPath startswith &quot;/&quot;
+| where ProcessCommandLine contains_cs &quot;iptables&quot; and ProcessCommandLine contains_cs &quot;PREROUTING&quot; and ProcessCommandLine contains_cs &quot;REDIRECT&quot;
+| where ProcessCommandLine matches regex @&quot;--sport[\s=]+\d+:\d+&quot;
+| project Timestamp, ReportId, DeviceId, DeviceName, AccountName, InitiatingProcessFileName, FolderPath, ProcessCommandLine, SHA1, SHA256
+| sort by Timestamp desc
+| take 200</pre></div></div></div></div>
+<div class="query-card">
+<div class="qc-header"><span class="qc-title">Q9 · Shell started as bash --noprofile --norc with nothing else</span>
+<div class="qc-badges"><span class="badge b-med">CONF MEDIUM</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+<div class="qc-actions"><button class="btn-copy" onclick="copyQuery('cql9',this)">Copy CQL</button><button class="btn-falcon" onclick="openFalcon('cql9')">Open in Falcon</button></div></div>
+<div class="qc-body"><p><strong>Looks for:</strong> The interactive shell the backdoor opens through a pseudo-terminal. The pattern is anchored at both ends so that build runners, which add more flags, do not match. <strong>FP:</strong> administrators and test harnesses asking for a clean shell.</p>
+<div class="rosetta-query-shell" data-siem-rosetta-version="1.3" data-rosetta-query-id="cql9"><div class="rosetta-release"><span class="rosetta-badge level">Validation: schema-aligned, static-reviewed</span><span class="rosetta-badge">Automated: static-passed</span><span class="rosetta-badge">Equivalence: equivalent-with-schema-assumptions</span><span class="rosetta-badge">Profiles: microsoft-defender-xdr, sentinelone-endpoint-ocsf</span></div><details class="rosetta-details"><summary>Known limitations and deployment notes</summary><ul><li>PowerQuery: A process the agent did not observe starting is not captured.</li><li>PowerQuery assumes: endpoint.os reports linux on Linux agents.</li><li>KQL – Defender XDR: A process the agent did not observe starting is not captured.</li><li>KQL – Defender XDR assumes: FolderPath holds the full image path on Linux sensors.</li></ul></details><div class="rosetta-controls"><div class="rosetta-tabs" role="tablist" aria-label="SIEM query language"><button type="button" class="rosetta-tab" role="tab" id="cql9-tab" aria-controls="cql9-pane" aria-selected="true" data-language="cql" tabindex="0" onclick="rosettaSwitch(this)">CQL</button><button type="button" class="rosetta-tab" role="tab" id="powerquery9-tab" aria-controls="powerquery9-pane" aria-selected="false" data-language="powerquery" tabindex="-1" onclick="rosettaSwitch(this)">PowerQuery</button><button type="button" class="rosetta-tab" role="tab" id="kql9-tab" aria-controls="kql9-pane" aria-selected="false" data-language="kql" tabindex="-1" onclick="rosettaSwitch(this)">KQL – Defender XDR</button></div><div class="rosetta-controls-end"><button type="button" class="rosetta-open-s1" hidden onclick="rosettaOpenS1(this)" title="SentinelOne does not document a link that pre-fills a query: this copies the query and opens your console">Copy &amp; open SentinelOne</button><button type="button" class="rosetta-open-def" hidden onclick="rosettaOpenDefender(this)" title="Microsoft documents a Share link in the portal but not its URL format: this copies the query and opens Advanced hunting">Copy &amp; open Defender</button><button type="button" class="rosetta-fallback-copy" data-rosetta-copy-label="Copy CQL" onclick="rosettaCopy(this)">Copy CQL</button></div></div><div class="rosetta-pane" data-lang="cql" id="cql9-pane" role="tabpanel" aria-labelledby="cql9-tab"><pre class="cql" id="cql9"><span class="cm">// HUNT: Shell started as bash --noprofile --norc with nothing else</span>
+<span class="cm">// MITRE: T1059.004, T1690</span>
+<span class="cm">// CONF: medium  FP: medium  COST: low</span>
+<span class="cm">// REQUIRES: Falcon Linux process telemetry</span>
+<span class="cm">// FALSE POSITIVES: administrators and test harnesses asking for a clean shell</span>
+<span class="cm">// TUNING: escalate when ParentBaseFileName is one of the Q1 names or an unfamiliar binary. Exclude verified CI and terminal tooling parents.</span>
+<span class="cm">// LOOKBACK: set in the time picker. 30d or more recommended.</span>
+#event_simpleName=ProcessRollup2 event_platform=Lin
+| CommandLine=/^(\/(usr\/)?bin\/)?bash\s+--noprofile\s+--norc\s*$/
+| table([@timestamp, aid, ComputerName, UserName, ImageFileName, CommandLine, ParentBaseFileName, ParentProcessId, TargetProcessId], limit=2000)</pre></div><div class="rosetta-pane" data-lang="powerquery" id="powerquery9-pane" role="tabpanel" aria-labelledby="powerquery9-tab" hidden><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>SentinelOne Linux agent events in the data lake</li></ul></section><section><h4>Required fields</h4><ul><li><code>event.type</code>: Event type</li><li><code>endpoint.os</code>: Operating system</li><li><code>tgt.process.cmdline</code>: Created command line</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">event.type = &#x27;Process Creation&#x27;
+| limit 5
+| columns event.type, endpoint.os, tgt.process.cmdline</pre></section></div></details><pre class="siem-code powerquery" id="powerquery9" data-language="powerquery" data-rosetta-query-id="cql9" data-lookback="7d">// HUNT: Shell started as bash --noprofile --norc with nothing else
+// SCHEMA PROFILE: sentinelone-endpoint-ocsf
+// MITRE: T1059.004, T1690
+// CONF: medium | FP: medium
+// FALSE POSITIVES: administrators and test harnesses asking for a clean shell
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same anchored command-line regex.
+// REQUIRES: SentinelOne Linux process-creation telemetry
+// TUNING: Escalate when the parent is one of the Q1 names or an unfamiliar binary. Exclude verified CI and terminal tooling parents.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A process the agent did not observe starting is not captured.
+// VALIDATION LEVEL: static-reviewed
+event.type = &#x27;Process Creation&#x27; endpoint.os = &#x27;linux&#x27; tgt.process.cmdline matches:matchcase &#x27;^(/(usr/)?bin/)?bash\\s+--noprofile\\s+--norc\\s*$&#x27;
+| columns event.time, endpoint.name, src.process.name, tgt.process.image.path, tgt.process.cmdline, tgt.process.image.sha1, tgt.process.image.sha256
+| sort -event.time
+| limit 1000</pre></div><div class="rosetta-pane" data-lang="kql" id="kql9-pane" role="tabpanel" aria-labelledby="kql9-tab" hidden><details class="rosetta-automated-validation" data-status="static-passed"><summary>Automated validation: static-passed</summary><div class="rosetta-automated-validation-body"><div>Static schema: passed (0 errors, 0 warnings)</div><div>Positive fixtures: 0/0 · Benign fixtures: 0/0</div><div>Evidence: recorded in the build's validation report (not published)</div><div>Checked: 2026-12-26T12:30:22Z · siem-query-rosetta-kql-validator/1.0.0</div></div></details><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>DeviceProcessEvents</li></ul></section><section><h4>Required fields</h4><ul><li><code>Timestamp</code>: Event time</li><li><code>FolderPath</code>: Full path</li><li><code>ProcessCommandLine</code>: Created command line</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">DeviceProcessEvents
+| where Timestamp &gt; ago(1d)
+| project Timestamp, FolderPath, ProcessCommandLine
+| take 5</pre></section></div></details><pre class="siem-code kql" id="kql9" data-language="kql" data-rosetta-query-id="cql9" data-lookback="7d">// HUNT: Shell started as bash --noprofile --norc with nothing else
+// SCHEMA PROFILE: microsoft-defender-xdr
+// MITRE: T1059.004, T1690
+// CONF: medium | FP: medium
+// FALSE POSITIVES: administrators and test harnesses asking for a clean shell
+// EQUIVALENCE: equivalent-with-schema-assumptions - Same anchored command-line regex.
+// REQUIRES: Defender for Endpoint on Linux process events
+// TUNING: Escalate when the parent is one of the Q1 names or an unfamiliar binary. Exclude verified CI and terminal tooling parents.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: A process the agent did not observe starting is not captured.
+// VALIDATION LEVEL: schema-aligned
+// AUTOMATED VALIDATION: static-passed; static=passed; fixtures=0/0
+DeviceProcessEvents
+| where Timestamp &gt;= ago(30d)
+| where FolderPath startswith &quot;/&quot;
+| where ProcessCommandLine matches regex @&quot;^(/(usr/)?bin/)?bash\s+--noprofile\s+--norc\s*$&quot;
+| project Timestamp, ReportId, DeviceId, DeviceName, AccountName, InitiatingProcessFileName, FolderPath, ProcessCommandLine, SHA1, SHA256
+| sort by Timestamp desc
+| take 200</pre></div></div></div></div>
+<div class="query-card">
+<div class="qc-header"><span class="qc-title">Q10 · ELF written under a file name seen in the wild</span>
+<div class="qc-badges"><span class="badge b-high">CONF LOW</span><span class="badge b-med">FP MEDIUM</span><span class="badge b-low">COST LOW</span></div>
+<div class="qc-actions"><button class="btn-copy" onclick="copyQuery('cql10',this)">Copy CQL</button><button class="btn-falcon" onclick="openFalcon('cql10')">Open in Falcon</button></div></div>
+<div class="qc-body"><p><strong>Looks for:</strong> Linux executables written with one of the published in-the-wild file names, outside package-managed directories. Several names are generic or borrowed from real software. <strong>FP:</strong> compiler test outputs named test1, package build trees.</p>
+<div class="rosetta-query-shell" data-siem-rosetta-version="1.3" data-rosetta-query-id="cql10"><div class="rosetta-release"><span class="rosetta-badge level">Validation: schema-aligned, static-reviewed</span><span class="rosetta-badge">Automated: static-passed</span><span class="rosetta-badge">Equivalence: approximate-analytic</span><span class="rosetta-badge">Profiles: microsoft-defender-xdr, sentinelone-endpoint-ocsf</span></div><details class="rosetta-details"><summary>Known limitations and deployment notes</summary><ul><li>PowerQuery: Non-ELF files with these names also match.</li><li>PowerQuery: A file renamed into one of these names may not appear.</li><li>PowerQuery assumes: tgt.file.path holds the full path.</li><li>KQL – Defender XDR: Non-ELF files with these names also match.</li><li>KQL – Defender XDR assumes: Linux sensors record FileCreated and FileRenamed.</li></ul></details><div class="rosetta-controls"><div class="rosetta-tabs" role="tablist" aria-label="SIEM query language"><button type="button" class="rosetta-tab" role="tab" id="cql10-tab" aria-controls="cql10-pane" aria-selected="true" data-language="cql" tabindex="0" onclick="rosettaSwitch(this)">CQL</button><button type="button" class="rosetta-tab" role="tab" id="powerquery10-tab" aria-controls="powerquery10-pane" aria-selected="false" data-language="powerquery" tabindex="-1" onclick="rosettaSwitch(this)">PowerQuery</button><button type="button" class="rosetta-tab" role="tab" id="kql10-tab" aria-controls="kql10-pane" aria-selected="false" data-language="kql" tabindex="-1" onclick="rosettaSwitch(this)">KQL – Defender XDR</button></div><div class="rosetta-controls-end"><button type="button" class="rosetta-open-s1" hidden onclick="rosettaOpenS1(this)" title="SentinelOne does not document a link that pre-fills a query: this copies the query and opens your console">Copy &amp; open SentinelOne</button><button type="button" class="rosetta-open-def" hidden onclick="rosettaOpenDefender(this)" title="Microsoft documents a Share link in the portal but not its URL format: this copies the query and opens Advanced hunting">Copy &amp; open Defender</button><button type="button" class="rosetta-fallback-copy" data-rosetta-copy-label="Copy CQL" onclick="rosettaCopy(this)">Copy CQL</button></div></div><div class="rosetta-pane" data-lang="cql" id="cql10-pane" role="tabpanel" aria-labelledby="cql10-tab"><pre class="cql" id="cql10"><span class="cm">// HUNT: ELF written under a file name seen in the wild</span>
+<span class="cm">// MITRE: T1036.011</span>
+<span class="cm">// CONF: low  FP: medium  COST: low</span>
+<span class="cm">// REQUIRES: Falcon Linux ELF file-written events</span>
+<span class="cm">// FALSE POSITIVES: compiler test outputs named test1, package build trees</span>
+<span class="cm">// TUNING: exclude verified build directories. Treat xntova.exe on Linux as the highest priority of the set.</span>
+<span class="cm">// LOOKBACK: set in the time picker. 30d or more recommended.</span>
+#event_simpleName=ELFFileWritten event_platform=Lin
+| FileName=/^(xntova\.exe|test1|rpcbind|dmisp|saslpasswd32|picl)$/
+| TargetFileName!=/^\/usr\/(sbin|bin|lib|lib64|libexec)\//
+| table([@timestamp, aid, ComputerName, TargetFileName, FileName, SHA256HashData, SHA1HashData], limit=2000)</pre></div><div class="rosetta-pane" data-lang="powerquery" id="powerquery10-pane" role="tabpanel" aria-labelledby="powerquery10-tab" hidden><details class="rosetta-requirements"><summary>3 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>SentinelOne Linux agent events in the data lake</li></ul></section><section><h4>Required fields</h4><ul><li><code>event.type</code>: Event type</li><li><code>endpoint.os</code>: Operating system</li><li><code>tgt.file.path</code>: Written file path</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">event.type = &#x27;File Creation&#x27;
+| limit 5
+| columns event.type, endpoint.os, tgt.file.path</pre></section></div></details><pre class="siem-code powerquery" id="powerquery10" data-language="powerquery" data-rosetta-query-id="cql10" data-lookback="7d">// HUNT: ELF written under a file name seen in the wild
+// SCHEMA PROFILE: sentinelone-endpoint-ocsf
+// MITRE: T1036.011
+// CONF: low | FP: medium
+// FALSE POSITIVES: compiler test outputs named test1, package build trees
+// EQUIVALENCE: approximate-analytic - Matches file creation by name; the CQL&#x27;s restriction to ELF content is not applied.
+// REQUIRES: SentinelOne Linux file-creation telemetry
+// TUNING: Exclude verified build directories. Treat xntova.exe on Linux as the highest priority of the set.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: Non-ELF files with these names also match. A file renamed into one of these names may not appear.
+// VALIDATION LEVEL: static-reviewed
+event.type = &#x27;File Creation&#x27; endpoint.os = &#x27;linux&#x27; tgt.file.path matches:matchcase &#x27;/(xntova\\.exe|test1|rpcbind|dmisp|saslpasswd32|picl)$&#x27;
+| filter !(tgt.file.path matches:matchcase &#x27;^/usr/(sbin|bin|lib|lib64|libexec)/&#x27;)
+| columns event.time, endpoint.name, tgt.file.path, tgt.file.sha1, tgt.file.sha256, src.process.image.path
+| sort -event.time
+| limit 1000</pre></div><div class="rosetta-pane" data-lang="kql" id="kql10-pane" role="tabpanel" aria-labelledby="kql10-tab" hidden><details class="rosetta-automated-validation" data-status="static-passed"><summary>Automated validation: static-passed</summary><div class="rosetta-automated-validation-body"><div>Static schema: passed (0 errors, 0 warnings)</div><div>Positive fixtures: 0/0 · Benign fixtures: 0/0</div><div>Evidence: recorded in the build's validation report (not published)</div><div>Checked: 2026-12-26T12:30:22Z · siem-query-rosetta-kql-validator/1.0.0</div></div></details><details class="rosetta-requirements"><summary>4 required fields · View requirements</summary><div class="rosetta-requirements-body"><section><h4>Required telemetry</h4><ul><li>DeviceFileEvents</li></ul></section><section><h4>Required fields</h4><ul><li><code>Timestamp</code>: Event time</li><li><code>ActionType</code>: Action type</li><li><code>FileName</code>: File name</li><li><code>FolderPath</code>: Full path</li></ul></section><section class="rosetta-readiness"><div class="rosetta-readiness-head"><h4>Readiness test</h4><button type="button" class="rosetta-readiness-copy" onclick="rosettaCopyReadiness(this)">Copy readiness test</button></div><pre class="rosetta-readiness-code" data-rosetta-ignore="true">DeviceFileEvents
+| where Timestamp &gt; ago(1d)
+| project Timestamp, ActionType, FileName, FolderPath
+| take 5</pre></section></div></details><pre class="siem-code kql" id="kql10" data-language="kql" data-rosetta-query-id="cql10" data-lookback="7d">// HUNT: ELF written under a file name seen in the wild
+// SCHEMA PROFILE: microsoft-defender-xdr
+// MITRE: T1036.011
+// CONF: low | FP: medium
+// FALSE POSITIVES: compiler test outputs named test1, package build trees
+// EQUIVALENCE: approximate-analytic - Matches created or renamed files by name; the CQL&#x27;s restriction to ELF content is not applied.
+// REQUIRES: Defender for Endpoint on Linux file events
+// TUNING: Exclude verified build directories. Treat xntova.exe on Linux as the highest priority of the set.
+// LOOKBACK: 30d
+// CONFIGURATION: No lookup objects required.
+// KNOWN GAPS: Non-ELF files with these names also match.
+// VALIDATION LEVEL: schema-aligned
+// AUTOMATED VALIDATION: static-passed; static=passed; fixtures=0/0
+DeviceFileEvents
+| where Timestamp &gt;= ago(30d)
+| where ActionType in (&quot;FileCreated&quot;, &quot;FileRenamed&quot;)
+| where FileName in (&quot;xntova.exe&quot;, &quot;test1&quot;, &quot;rpcbind&quot;, &quot;dmisp&quot;, &quot;saslpasswd32&quot;, &quot;picl&quot;)
+| where FolderPath startswith &quot;/&quot;
+| where not(strcat(FolderPath, &quot;/&quot;) matches regex @&quot;^/usr/(sbin|bin|lib|lib64|libexec)/&quot;)
+| project Timestamp, ReportId, DeviceId, DeviceName, ActionType, FileName, FolderPath, SHA1, SHA256, InitiatingProcessFileName
+| sort by Timestamp desc
+| take 200</pre></div></div></div></div>
+
+</div>
+</div>
+<div class="section" id="s9">
+<div class="section-hdr"><span class="snum">09</span><h2 data-rosetta-original="CrowdStrike Custom IOA Recommendations">Detection Rules by Platform</h2></div>
+<div class="section-body">
+
+<h3 data-rosetta-gen="ioa-heading" style="margin:4px 0 8px;font-size:13px">CrowdStrike: Custom IOA</h3><table><tr><th>IOA name</th><th>Rule type and pattern</th><th>Exclusions</th><th>Deployment</th></tr><tr><td>Linux spoofed daemon name outside system path</td><td>Process Creation. Command line is one of the Q1 names, image path outside system directories. Promote Q1</td><td>Verified package or application paths by hash</td><td>Detect only</td></tr><tr><td>Linux source-port NAT redirect</td><td>Process Creation. iptables command line with PREROUTING, --sport range and REDIRECT. Promote Q8</td><td>Reviewed administrator rules</td><td>Detect only</td></tr><tr><td>Linux clean-shell from unknown parent</td><td>Process Creation. Command line exactly bash --noprofile --norc. Promote Q9</td><td>CI and terminal tooling parents</td><td>Monitor, then detect</td></tr></table><div class="callout callout-warn">No IOA here is set to block. The intelligence has one source, and several matched names belong to real daemons.</div><h3>Alert package: scheduled search on Q1</h3><p><strong>Name:</strong> DETECT: Linux spoofed daemon name (Rekoobe). <strong>Description:</strong> A process presents a daemon name while its executable is outside system directories.</p><pre class="code">Subject: [HIGH] Detection: Rekoobe (Tiny SHell) variant - spoofed daemon name on a Linux host
+
+A process on &lt;ComputerName&gt; shows the command line &lt;CommandLine&gt; but runs from &lt;ImageFileName&gt;.
+This matches the argument spoofing described for a new Rekoobe backdoor variant.
+Do not kill the process yet. Preserve the executable and memory first.
+Escalate to incident response if the path is not owned by a package, or the process is listening.</pre><h3>Triage checklist</h3><ol><li>Compare ImageFileName with the package that owns the real daemon.</li><li>Check for a listener or outbound session from the same process (Q3, Q4, Q5).</li><li>Copy <code>/proc/&lt;PID&gt;/exe</code> and hash it. Compare SHA-1 with section 10.</li><li>Scan the process with the YARA rule.</li><li>Look for child shells (Q9) and NAT redirects (Q8).</li><li>Search persistence locations.</li><li>Isolate and open an incident if confirmed.</li></ol><p><strong>Pivot:</strong> re-run Q6 and Q2 filtered to the affected <code>aid</code>, then across all hosts with the observed SHA-256.</p>
+
+<div data-rosetta-gen="rules"><h3 style="margin:18px 0 8px;font-size:13px">SentinelOne: custom detection rules</h3><table><thead><tr><th>Rule</th><th>Source query</th><th>Run as</th><th>Notes</th></tr></thead><tbody><tr><td>Linux spoofed daemon name outside system path</td><td>Q1, PowerQuery tab</td><td>Scheduled custom detection rule</td><td>Bind entities so the alert names the host instead of &quot;Unknown Device&quot;</td></tr><tr><td>Linux source-port NAT redirect</td><td>Q8, PowerQuery tab</td><td>Scheduled custom detection rule</td><td>Bind entities so the alert names the host instead of &quot;Unknown Device&quot;</td></tr><tr><td>Linux clean-shell from unknown parent</td><td>Q9, PowerQuery tab</td><td>Scheduled custom detection rule</td><td>Bind entities so the alert names the host instead of &quot;Unknown Device&quot;</td></tr></tbody></table><p>Create the rule with <code>POST /web/api/v2.1/cloud-detection/rules</code>, <code>queryType: "scheduled"</code> and <code>queryLang: "2.0"</code>, with the query in <code>data.scheduledParams.query</code>. Use 2.0 operator spellings: a rule written with the 1.0 token <code>ContainsCIS</code> was accepted and never fired on a tenant. The API does not warn, so lint the body before deploying.</p><h3 style="margin:18px 0 8px;font-size:13px">Microsoft Defender: custom detection rules</h3><table><thead><tr><th>Rule</th><th>Source query</th><th>Run as</th><th>Notes</th></tr></thead><tbody><tr><td>Linux spoofed daemon name outside system path</td><td>Q1, KQL – Defender XDR tab</td><td>Custom detection rule, alert only, every hour</td><td>The query returns Timestamp, ReportId and DeviceId, which Microsoft recommends for Defender for Endpoint tables so alerts carry the device group scope and the process tree. Remove the Timestamp filter and the final sort and take before saving the rule: the service applies the rule&#x27;s lookback itself</td></tr><tr><td>Linux source-port NAT redirect</td><td>Q8, KQL – Defender XDR tab</td><td>Custom detection rule, alert only, every hour</td><td>The query returns Timestamp, ReportId and DeviceId, which Microsoft recommends for Defender for Endpoint tables so alerts carry the device group scope and the process tree. Remove the Timestamp filter and the final sort and take before saving the rule: the service applies the rule&#x27;s lookback itself</td></tr><tr><td>Linux clean-shell from unknown parent</td><td>Q9, KQL – Defender XDR tab</td><td>Custom detection rule, alert only, every hour</td><td>The query returns Timestamp, ReportId and DeviceId, which Microsoft recommends for Defender for Endpoint tables so alerts carry the device group scope and the process tree. Remove the Timestamp filter and the final sort and take before saving the rule: the service applies the rule&#x27;s lookback itself</td></tr></tbody></table><p>Q2, Q3, Q4, Q5, Q6, Q7 and Q10 stay a hunt in this pack, not a rule. A rule can generate only 150 alerts per run. Continuous (NRT) frequency needs a single table and no comment lines, so delete the generated comment header from the query first.</p></div></div>
+</div>
+<div class="section" id="s10">
+<div class="section-hdr"><span class="snum">10</span><h2>Machine-Readable IOC Appendix</h2></div>
+<div class="section-body">
+<div class="callout callout-warn"><strong>SHA-1 only.</strong> The report publishes SHA-1 hashes and no MD5 or SHA-256. Falcon IOC Management imports SHA-256 and MD5, not SHA-1, so these eleven values are kept out of the CSV. Use the SHA1HashData retro-hunt (Q6, after the Q7 population check) and hash files on disk. No equivalents have been invented.</div><div class="ioc-grab-grid"><div class="ioc-grab"><div class="igh"><span class="igt">Falcon IOC Management CSV</span><span class="igc">IP addresses, detect only</span></div><button class="btn-copy" data-label="Copy CSV" onclick="copyBlock('grab-csv',this)" style="margin:0 0 6px;">Copy CSV</button><pre class="code" id="grab-csv">type,value,action,severity,expiration,description,tags
+ipv4,194.233.171.63,detect,high,2027-06-26,Rekoobe variant config address,campaign:Rekoobe
+ipv4,172.105.131.142,detect,high,2027-06-26,Rekoobe variant config address,campaign:Rekoobe
+ipv4,95.179.148.90,detect,high,2027-06-26,Rekoobe variant config address,campaign:Rekoobe</pre></div>
+<div class="ioc-grab" data-rosetta-gen="defender-indicators"><div class="igh"><span class="igt">Microsoft Defender indicators CSV</span><span class="igc">Settings, Endpoints, Indicators, Import: audit only</span></div><button class="btn-copy" data-label="Copy CSV" onclick="copyBlock('grab-defender',this)" style="margin:0 0 6px;">Copy CSV</button>
+<pre class="code" id="grab-defender">indicatorType,indicatorValue,action,title,description,expirationTime,severity,recommendedActions,rbacGroups,category,mitretechniques,GenerateAlert
+IpAddress,194.233.171.63,Audit,Rekoobe variant config address,Rekoobe variant config address,2027-06-26T00:00:00.0Z,High,Investigate the device and pivot into the pack&#x27;s queries,,,,True
+IpAddress,172.105.131.142,Audit,Rekoobe variant config address,Rekoobe variant config address,2027-06-26T00:00:00.0Z,High,Investigate the device and pivot into the pack&#x27;s queries,,,,True
+IpAddress,95.179.148.90,Audit,Rekoobe variant config address,Rekoobe variant config address,2027-06-26T00:00:00.0Z,High,Investigate the device and pivot into the pack&#x27;s queries,,,,True</pre><p style="font-size:11px;color:var(--text-muted,#8b949e);margin:6px 0 0">Column names and allowed values are from Microsoft&#x27;s documented parameter table. Check each expirationTime before importing: an indicator whose date has passed is already expired. Download the sample CSV from the Import page to confirm the column order before a bulk import. Each file takes at most 500 indicators. Learn describes the import per entity type, so if a mixed file is rejected, split it by indicatorType. An imported indicator does nothing unless the matching Advanced features are on (for example Custom network indicators and Allow or block file).</p></div>
+<div class="ioc-grab" data-rosetta-gen="sentinelone-indicators"><div class="igh"><span class="igt">SentinelOne IOC import</span><span class="igc">not included</span></div><p style="font-size:12px;line-height:1.5;margin:0">This pack does not ship a SentinelOne import block: the import format could not be verified against SentinelOne's own documentation. Export a sample from your console and the block can be added with confidence.</p></div><div class="ioc-grab"><div class="igh"><span class="igt">SHA-1 hashes (not Falcon importable)</span><span class="igc">use Q6 or host-side hashing</span></div><button class="btn-copy" data-label="Copy SHA-1 list" onclick="copyBlock('grab-hash',this)" style="margin:0 0 6px;">Copy SHA-1 list</button><pre class="code" id="grab-hash">b1862e1f31e79fa2388da314f50146761e3a7b64
+95cac022787ff610c593d4cf5f903e49f3e4d1da
+284e8a0b6b8d5bd7fd657fbe011137914ec1fb61
+517a4f1c197b1c757df23a57b85562dd07e13d4e
+3f6f9c376c6049131374aaaf2518c91db28501a8
+a7a1b6191ca1c39111bc6381e2c9003d38918bcf
+86ac9177d8cd0bd02b4a3b010a528c8f4db9d586
+254fb4f4ebb48d779dad37c672e26a6b9a67bbf8
+ebb9f634ae7fec9b4627b7d33479ea802454e661
+2c659f552f54428dc6bc8c7212741e897344b7a0
+6f01cd49c559ff36f86ddb79d1833f591f81c9ea</pre></div><div class="ioc-grab"><div class="igh"><span class="igt">Behavioral signatures</span><span class="igc">hunt, not block</span></div><button class="btn-copy" data-label="Copy signatures" onclick="copyBlock('grab-beh',this)" style="margin:0 0 6px;">Copy signatures</button><pre class="code" id="grab-beh">Command line is a single daemon name, executable outside system directories
+Abstract unix socket @/var/run/&lt;name&gt;.lck
+tmpfs mounted over a directory in /usr/share in a private mount namespace
+HISTFILE=/dev/null with empty PROMPT_COMMAND in a child shell
+iptables -t nat PREROUTING REDIRECT keyed on a source-port range
+Listener that sends nothing until it receives a 16-byte value</pre></div><div class="ioc-grab"><div class="igh"><span class="igt">Names and files seen</span><span class="igc">context only, never block by name</span></div><button class="btn-copy" data-label="Copy names" onclick="copyBlock('grab-names',this)" style="margin:0 0 6px;">Copy names</button><pre class="code" id="grab-names">Spoofed names: iscsistatd dmisp rpcbin rpcbind picl nscd nsc /sbin/auditd
+File names: xntova.exe test1 rpcbind dmisp saslpasswd32 picl
+YARA rule name: Rekoobe_Variant</pre></div></div>
+</div>
+</div>
+<div class="section" id="s11">
+<div class="section-hdr"><span class="snum">11</span><h2>Detection Validation Gates</h2></div>
+<div class="section-body">
+<table><tr><th>Gate</th><th>Pass condition</th></tr><tr><td>Telemetry ready</td><td>Linux hosts report process creation with command line and path, plus listen and connection events (CrowdStrike: ProcessRollup2, NetworkListenIP4, NetworkConnectIP4. SentinelOne: Process Creation, IP Connect). Q7 shows whether SHA-1 is populated</td></tr><tr><td>Benign baseline</td><td>Run Q1, Q2, Q4 and Q9 over 14 days and record legitimate paths before alerting</td></tr><tr><td>Positive test</td><td>On a lab host, copy /bin/cat to /tmp/hunttest, run it with no arguments, confirm Q2 matches, then delete it. Separately run <code>bash --noprofile --norc</code> and confirm Q9 matches. Do not run malware samples</td></tr><tr><td>Promotion</td><td>Promote to scheduled search only after the baseline is clean. Nothing goes to prevent</td></tr></table>
+</div>
+</div>
+<div class="section" id="s12">
+<div class="section-hdr"><span class="snum">12</span><h2>Hardening: Tiered &amp; Deployable</h2></div>
+<div class="section-body">
+<div class="tier-blk tier-imm"><div class="tier-lbl">Immediate</div><ul><li>Run the section 7 checks and the Kaspersky YARA memory scan on exposed Linux hosts. M1047 Audit.</li><li>Baseline listening sockets and NAT rules per host and alert on change. M1047, CIS Linux Benchmark host firewall guidance.</li><li>Keep SELinux in enforcing mode where already deployed and review processes in unconfined domains. M1040, vendor SELinux guide.</li></ul></div><div class="tier-blk tier-near"><div class="tier-lbl">Near term (pilot first)</div><ul><li>Default-deny inbound host firewall that allows only required services. Note that a redirect inserted by a root attacker can defeat this, so also enforce it off host. M1037, CIS Linux Benchmark.</li><li>Add kernel audit rules for unshare, mount and AF_PACKET socket creation. M1047, CIS Linux Benchmark auditing guidance.</li><li>Restrict root access and require individual accounts with MFA on remote administration. M1026, M1032.</li><li>File integrity monitoring on cron, systemd and RC locations. M1022.</li></ul></div><div class="tier-blk tier-strat"><div class="tier-lbl">Strategic</div><ul><li>Application allow-listing (for example fapolicyd) so unpackaged ELF files cannot run from writable directories. M1038, NIST SP 800-167.</li><li>Network segmentation with egress filtering for servers, so connect-back and relay modes have nowhere to go. M1030, M1031.</li><li>Confine services with targeted SELinux or AppArmor profiles. M1040, M1038.</li></ul></div>
+</div>
+</div>
+<div class="section" id="s13">
+<div class="section-hdr"><span class="snum">13</span><h2>Deployable Playbooks</h2></div>
+<div class="section-body">
+<h3>Playbook 1: audit rules for namespace, mount and raw socket activity</h3><pre class="code">Prerequisites: auditd installed; test volume on one host (container hosts are noisy).
+Reboot required: no, unless the audit configuration is immutable (-e 2), then yes.
+Rollback: delete /etc/audit/rules.d/60-rekoobe.rules and run augenrules --load.
+
+cat &gt; /etc/audit/rules.d/60-rekoobe.rules &lt;&lt;'EOF'
+-a always,exit -F arch=b64 -S unshare -S mount -k ns_mount
+-a always,exit -F arch=b64 -S socket -F a0=17 -k af_packet
+EOF
+augenrules --load
+Verify: auditctl -l | grep -E 'ns_mount|af_packet'</pre><h3>Playbook 2: baseline and compare listeners and NAT rules</h3><pre class="code">Prerequisites: root; a directory only root can write.
+Reboot required: no.
+Rollback: remove /var/lib/netbaseline.
+
+install -d -m 700 /var/lib/netbaseline
+ss -lntH | awk '{print $4}' | sort -u &gt; /var/lib/netbaseline/listen.base
+iptables -t nat -S &gt; /var/lib/netbaseline/nat.base
+# later, review any output:
+ss -lntH | awk '{print $4}' | sort -u | diff /var/lib/netbaseline/listen.base -
+iptables -t nat -S | diff /var/lib/netbaseline/nat.base -
+Verify: ls -l /var/lib/netbaseline</pre><h3>Playbook 3: SELinux enforcing on hosts that already run it</h3><pre class="code">Prerequisites: SELinux present and in permissive or enforcing mode (not disabled); AVC log review done (ausearch -m avc -ts recent).
+Reboot required: no for a permissive to enforcing change.
+Rollback: setenforce 0 and restore the backup of /etc/selinux/config.
+
+cp -p /etc/selinux/config /etc/selinux/config.bak
+setenforce 1
+sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+Verify: getenforce
+Note: enforcing mode may not stop a root process that is already allowed to change context.</pre>
+</div>
+</div>
+<div class="section" id="s14">
+<div class="section-hdr"><span class="snum">14</span><h2>Containment Runbook</h2></div>
+<div class="section-body">
+<table><tr><th>Phase</th><th>Actions</th><th>Owner</th><th>Evidence</th></tr><tr><td>Isolate</td><td>Network-contain the host (Falcon network containment). Block the three addresses at the egress firewall as a temporary incident measure after review</td><td>SOC</td><td>Containment timestamp, flow logs</td></tr>
+<tr data-rosetta-gen="isolation"><td>Isolate: by platform</td><td>CrowdStrike: network-contain the host. SentinelOne: network quarantine (Disconnect from Network; confirm the label in your console version). Microsoft Defender: Isolate device (full network isolation).</td><td>SOC</td><td>Containment timestamp, flow logs</td></tr><tr><td>Preserve</td><td>Before killing anything: copy <code>/proc/&lt;PID&gt;/exe</code> into a password-protected archive (the report suggests the password "infected"), capture memory, <code>mountinfo</code>, <code>environ</code>, sockets and NAT rules. The tmpfs contents vanish when the namespace ends</td><td>IR</td><td>Archive hashes, memory image</td></tr><tr><td>Eradicate</td><td>Kill the main process and children, remove cron, systemd and RC persistence, delete the inserted NAT and INPUT rules</td><td>IR, system owner</td><td>Before and after rule dumps</td></tr><tr><td>Recover</td><td>Rebuild from known-good media where root was held. Rotate every credential and key used on the host. Investigate the initial entry point</td><td>Platform team</td><td>Rebuild record</td></tr><tr><td>Scope</td><td>Run Q1 to Q10 and YARA across the estate, and check hosts the relay or capture functions could reach</td><td>Threat hunt</td><td>Query exports</td></tr></table>
+</div>
+</div>
+<div class="section" id="s15">
+<div class="section-hdr"><span class="snum">15</span><h2>Detection Coverage Map</h2></div>
+<div class="section-body">
+<table><tr><th>Technique</th><th>Behavior</th><th>CQL</th><th>IOA</th><th data-rosetta-original="Coverage">CrowdStrike coverage</th><th class="rosetta-cov" title="How faithfully the SentinelOne query reproduces the CrowdStrike query for this row, never rated better than the CrowdStrike column. Static-reviewed, not tenant-tested.">SentinelOne</th><th class="rosetta-cov" title="How faithfully the Defender XDR query reproduces the CrowdStrike query for this row, never rated better than the CrowdStrike column. Static-reviewed, not tenant-tested.">Defender XDR</th></tr><tr><td>T1036.011</td><td>Spoofed name and stripped arguments</td><td>Q1, Q2</td><td>Yes (Q1)</td><td><span class="badge b-med">Partial</span></td><td class="rosetta-cov"><span class="badge b-med" title="This translation reproduces the CrowdStrike query, so the limit rated Partial in the CrowdStrike column applies here too. Static-reviewed, not tenant-tested. Depends on how your tenant populates the fields and event types this query reads: see the query&#x27;s known limitations and run its readiness test.">Partial: same limit as CrowdStrike</span></td><td class="rosetta-cov"><span class="badge b-med" title="This translation reproduces the CrowdStrike query, so the limit rated Partial in the CrowdStrike column applies here too. Static-reviewed, not tenant-tested. Depends on how your tenant populates the fields and event types this query reads: see the query&#x27;s known limitations and run its readiness test.">Partial: same limit as CrowdStrike</span></td></tr><tr><td>T1571</td><td>Listener on non-standard port</td><td>Q3, Q4</td><td>No</td><td><span class="badge b-med">Partial</span></td><td class="rosetta-cov"><span class="badge b-med" title="Q3: Uses the listen event&#x27;s own acting-process fields in place of the CQL&#x27;s join. The listen event type and its local-port field are not verified against a tenant.; Q4: Filters the listen event&#x27;s own acting-process fields in place of the CQL&#x27;s join to process starts. The listen event type is not...">Partial: Q3 approximate, Q4 approximate</span></td><td class="rosetta-cov"><span class="badge b-med" title="This translation reproduces the CrowdStrike query, so the limit rated Partial in the CrowdStrike column applies here too. Static-reviewed, not tenant-tested. Depends on how your tenant populates the fields and event types this query reads: see the query&#x27;s known limitations and run its readiness test.">Partial: same limit as CrowdStrike</span></td></tr><tr><td>T1573.001</td><td>Encrypted connect-back to published addresses</td><td>Q5</td><td>No</td><td><span class="badge b-med">Partial</span></td><td class="rosetta-cov"><span class="badge b-med" title="This translation reproduces the CrowdStrike query, so the limit rated Partial in the CrowdStrike column applies here too. Static-reviewed, not tenant-tested. Depends on how your tenant populates the fields and event types this query reads: see the query&#x27;s known limitations and run its readiness test.">Partial: same limit as CrowdStrike</span></td><td class="rosetta-cov"><span class="badge b-med" title="This translation reproduces the CrowdStrike query, so the limit rated Partial in the CrowdStrike column applies here too. Static-reviewed, not tenant-tested. Depends on how your tenant populates the fields and event types this query reads: see the query&#x27;s known limitations and run its readiness test.">Partial: same limit as CrowdStrike</span></td></tr><tr><td>T1059.004 / T1690</td><td>Clean shell, history disabled</td><td>Q9</td><td>Yes (Q9)</td><td><span class="badge b-med">Partial</span></td><td class="rosetta-cov"><span class="badge b-med" title="This translation reproduces the CrowdStrike query, so the limit rated Partial in the CrowdStrike column applies here too. Static-reviewed, not tenant-tested. Depends on how your tenant populates the fields and event types this query reads: see the query&#x27;s known limitations and run its readiness test.">Partial: same limit as CrowdStrike</span></td><td class="rosetta-cov"><span class="badge b-med" title="This translation reproduces the CrowdStrike query, so the limit rated Partial in the CrowdStrike column applies here too. Static-reviewed, not tenant-tested. Depends on how your tenant populates the fields and event types this query reads: see the query&#x27;s known limitations and run its readiness test.">Partial: same limit as CrowdStrike</span></td></tr><tr><td>T1685</td><td>Firewall redirect</td><td>Q8</td><td>Yes (Q8)</td><td><span class="badge b-low">Good</span></td><td class="rosetta-cov"><span class="badge b-low" title="Static-reviewed, not tenant-tested. Depends on how your tenant populates the fields and event types this query reads: see the query&#x27;s known limitations and run its readiness test.">Good, with assumptions</span></td><td class="rosetta-cov"><span class="badge b-low" title="Static-reviewed, not tenant-tested. Depends on how your tenant populates the fields and event types this query reads: see the query&#x27;s known limitations and run its readiness test.">Good, with assumptions</span></td></tr><tr><td>T1685</td><td>SELinux context write, core dumps off</td><td>None</td><td>No</td><td><span class="badge b-high">GAP</span></td><td class="rosetta-cov"><span class="badge b-high">GAP</span></td><td class="rosetta-cov"><span class="badge b-high">GAP</span></td></tr><tr><td>T1027.013 / T1140</td><td>XOR config and decode</td><td>None (YARA)</td><td>No</td><td><span class="badge b-high">GAP</span></td><td class="rosetta-cov"><span class="badge b-high">GAP</span></td><td class="rosetta-cov"><span class="badge b-high">GAP</span></td></tr><tr><td>T1564.011</td><td>Ignore process interrupts</td><td>None</td><td>No</td><td><span class="badge b-high">GAP</span></td><td class="rosetta-cov"><span class="badge b-high">GAP</span></td><td class="rosetta-cov"><span class="badge b-high">GAP</span></td></tr><tr><td>T1041</td><td>File transfer over the session</td><td>None</td><td>No</td><td><span class="badge b-high">GAP</span></td><td class="rosetta-cov"><span class="badge b-high">GAP</span></td><td class="rosetta-cov"><span class="badge b-high">GAP</span></td></tr><tr><td>Not mapped</td><td>Known sample execution</td><td>Q6, Q7, Q10</td><td>No</td><td><span class="badge b-med">Partial</span></td><td class="rosetta-cov"><span class="badge b-med" title="Q10: Matches file creation by name; the CQL&#x27;s restriction to ELF content is not applied.">Partial: Q10 approximate</span></td><td class="rosetta-cov"><span class="badge b-med" title="Q6: Covers executed images only; the file-written half of the CQL needs a second table.; Q10: Matches created or renamed files by name; the CQL&#x27;s restriction to ELF content is not applied.">Partial: Q6 telemetry gap, Q10 approximate</span></td></tr></table><h3>Stated gaps</h3><ul><li>A bind shell never initiates an outbound connection, so outbound-C2 hunting cannot see the analysed sample. Q5 covers only connect-back samples.</li><li>The lock socket lives in the abstract namespace and leaves no file on disk. File hunting will not find it. Use <code>ss -xlp</code>.</li><li>Inbound session acceptance, raw packet capture, relay traffic and syscalls such as unshare or setrlimit are not covered by these queries.</li><li>A copy placed inside a system directory evades the path test in Q1 and Q4. Package ownership checks (section 7) cover that case.</li><li>Names, ports, secrets and addresses differ per sample. Hash and address matches age fast.</li><li>If SHA1HashData is not populated (Q7), Q6 returns nothing regardless of infection.</li></ul><p>Validation gates: see section 11.</p>
+</div>
+</div>
+<div class="section" id="s16">
+<div class="section-hdr"><span class="snum">16</span><h2>Hunt Summary Ticket</h2></div>
+<div class="section-body">
+<div class="ticket"><pre class="code">TITLE: Hunt for Rekoobe (Tiny SHell) Linux backdoor variant
+SEVERITY: High
+SCOPE: All Linux servers, internet-facing first
+HYPOTHESIS: A backdoor is hiding behind a daemon name and waiting on a listener or connecting back
+QUERIES: Q1 to Q10
+DO FIRST: Q1, Q4, Q8, then native socket and mount checks on suspects
+FINDINGS: (fill in)
+GAPS: Bind-shell mode has no outbound traffic. Lock socket leaves no file. Syscall-level behavior is outside endpoint telemetry
+ACTIONS: Preserve before kill. Contain confirmed hosts. No name-based blocking
+OWNER: HuntPack
+VERSION: v0.1 2026-12-26</pre></div>
+</div>
+</div>
+<div class="section" id="s17">
+<div class="section-hdr"><span class="snum">17</span><h2>Changelog</h2></div>
+<div class="section-body">
+<div class="chg-entry"><span class="chg-ver">v0.1</span><span class="chg-date">2026-12-26</span><span>Initial pack: 10 CQL queries, 3 addresses, 11 SHA-1 hashes held outside the Falcon CSV. Draft, not validated in a tenant. SentinelOne PowerQuery and Microsoft Defender KQL tabs added to Q1-Q10: SIEM Query Rosetta release 0.1.0 (public-beta; static-reviewed translations).</span></div>
+</div>
+</div>
+<div class="section" id="s18">
+<div class="section-hdr"><span class="snum">18</span><h2>References</h2></div>
+<div class="section-body">
+<table><tr><th>Tier</th><th>Source</th><th>Used for</th><th>Access date</th></tr><tr><td>1</td><td><a href="https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/">https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/</a></td><td>All technical detail and indicators</td><td>2026-12-26</td></tr><tr><td>2</td><td><a href="https://www.kaspersky.com/about/press-releases/kaspersky-discovers-new-rekoobe-backdoor-variant-targeting-linux">https://www.kaspersky.com/about/press-releases/kaspersky-discovers-new-rekoobe-backdoor-variant-targeting-linux</a></td><td>Regional context, confirmation of scope</td><td>2026-12-26</td></tr><tr><td>3</td><td><a href="https://securityonline.info/rekoobe-linux-backdoor-variant/">https://securityonline.info/rekoobe-linux-backdoor-variant/</a></td><td>Secondary summary</td><td>2026-12-26</td></tr></table>
+</div>
+</div>
+<div class="footer">Generated 2026-12-26 by HuntPack. Defensive use only. Validate every query in your own tenant.</div>
+</div>
+<script>
+function toggleToc() {
+  document.body.classList.toggle('toc-collapsed');
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    document.body.classList.toggle('toc-shown');
+  }
+}
+function copyQuery(id, btn) {
+  var pre = document.getElementById(id);
+  var text = pre ? pre.innerText : '';
+  navigator.clipboard.writeText(text).then(function () {
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(function () { btn.textContent = 'Copy CQL'; btn.classList.remove('copied'); }, 2000);
+  }).catch(function () {
+    var ta = document.createElement('textarea'); ta.value = text;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(function () { btn.textContent = 'Copy CQL'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+function copyBlock(id, btn) {
+  var pre = document.getElementById(id);
+  var text = pre ? pre.innerText : '';
+  var label = btn.getAttribute('data-label') || 'Copy';
+  function done() { btn.textContent = 'Copied!'; btn.classList.add('copied'); setTimeout(function () { btn.textContent = label; btn.classList.remove('copied'); }, 2000); }
+  navigator.clipboard.writeText(text).then(done).catch(function () {
+    var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done();
+  });
+}
+function openFalcon(id) {
+  var region = document.getElementById('cloud-region').value;
+  var pre = document.getElementById(id);
+  if (!pre || !region) return;
+  // Send the query WITH its // comments. LogScale supports '//' line comments
+  // and its own docs show a query beginning with one, so the HUNT / MITRE /
+  // CONF / FP / TUNING header travels into the search editor with the query.
+  // That header is the tuning guidance -- stripping it meant the analyst pasted
+  // a bare query into Falcon and lost the FP discriminator at the exact moment
+  // they needed it. A '|' inside a comment is safe: '//' runs to end of line,
+  // which is what makes the vendor's own '| // comment' example work.
+  var query = pre.innerText.trim();
+  var url = region + '/investigate/search?repo=all&start=7d&end=&searchViewInteractions=NoXSA&timezone=UTC&query=' + encodeURIComponent(query);
+  window.open(url, '_blank');
+}
+var sections = document.querySelectorAll('.section');
+window.addEventListener('scroll', function () {
+  var scrollY = window.scrollY + 60;
+  sections.forEach(function (sec) {
+    if (scrollY >= sec.offsetTop) {
+      document.querySelectorAll('#sidebar nav a').forEach(function (a) { a.classList.remove('active'); });
+      var link = document.querySelector('#sidebar nav a[href="#' + sec.getAttribute('id') + '"]');
+      if (link) link.classList.add('active');
+    }
+  });
+});
+</script>
+<script id="rosetta-script">
+function rosettaLanguageLabel(shell){
+  const selected=shell&&shell.querySelector('.rosetta-tab[aria-selected="true"]');
+  return selected?selected.textContent.trim():'CQL';
+}
+function rosettaUpdateCardActions(shell){
+  if(!shell)return;
+  const selected=shell.querySelector('.rosetta-tab[aria-selected="true"]');
+  const label=rosettaLanguageLabel(shell);
+  const language=selected?selected.getAttribute('data-language'):'cql';
+  // A pane with no executable query offers nothing to copy or open, so its action buttons
+  // stay hidden: the old behaviour handed the analyst an empty query to run.
+  const pane=Array.from(shell.querySelectorAll('.rosetta-pane')).find(function(item){return !item.hidden;});
+  const isGap=!!(pane&&pane.getAttribute('data-rosetta-gap')==='1');
+  const fallback=shell.querySelector('.rosetta-fallback-copy');
+  if(fallback){fallback.textContent='Copy '+label;fallback.setAttribute('data-rosetta-copy-label','Copy '+label);fallback.hidden=isGap;}
+  const card=shell.closest('.query-card');
+  if(!card)return;
+  const copy=card.querySelector('.qc-header .btn-copy')||card.querySelector('.btn-copy');
+  if(copy){copy.textContent='Copy '+label;copy.setAttribute('data-rosetta-copy-label','Copy '+label);copy.hidden=isGap;}
+  card.querySelectorAll('.btn-falcon').forEach(function(button){button.hidden=language!=='cql';});
+  shell.querySelectorAll('.rosetta-open-s1').forEach(function(button){button.hidden=isGap||language!=='powerquery';});
+  shell.querySelectorAll('.rosetta-open-def').forEach(function(button){button.hidden=isGap||language!=='kql';});
+}
+function rosettaSwitch(button){
+  const shell=button.closest('.rosetta-query-shell');
+  if(!shell)return;
+  shell.querySelectorAll('.rosetta-tab').forEach(function(tab){tab.setAttribute('aria-selected',tab===button?'true':'false');tab.tabIndex=tab===button?0:-1;});
+  shell.querySelectorAll('.rosetta-pane').forEach(function(pane){pane.hidden=pane.id!==button.getAttribute('aria-controls');});
+  rosettaUpdateCardActions(shell);
+  rosettaSyncGlobal();
+}
+function rosettaSyncGlobal(){
+  const langs=new Set(Array.from(document.querySelectorAll('.rosetta-query-shell')).map(function(shell){const tab=shell.querySelector('.rosetta-tab[aria-selected="true"]');return tab?tab.getAttribute('data-language'):'';}));
+  const only=langs.size===1?Array.from(langs)[0]:'';
+  document.querySelectorAll('.rosetta-global-btn').forEach(function(button){button.setAttribute('aria-pressed',button.getAttribute('data-language')===only?'true':'false');});
+  const mixed=document.querySelector('.rosetta-global-mixed');
+  if(mixed)mixed.hidden=!!only;
+  const cloud=document.querySelector('.cloud-sel');
+  if(cloud)cloud.hidden=!langs.has('cql');
+  const consoleRow=document.querySelector('[data-rosetta-console]');
+  if(consoleRow)consoleRow.hidden=!langs.has('powerquery');
+  const portalRow=document.querySelector('[data-rosetta-portal]');
+  if(portalRow)portalRow.hidden=!langs.has('kql');
+}
+// "7d" -> "7 days", the form the console uses in its own startTime parameter. Weeks
+// collapse to days and everything is capped at 7 days, so a card that states a 120-day
+// dwell window cannot silently open a 120-day console search.
+function rosettaLookbackWindow(value){
+  const match=/^(\d+)\s*([mhdw])$/i.exec((value||'').trim());
+  if(!match)return '';
+  let count=+match[1];
+  let unit=match[2].toLowerCase();
+  if(unit==='w'){count*=7;unit='d';}
+  if((unit==='d'&&count>7)||(unit==='h'&&count>168)||(unit==='m'&&count>10080)){count=7;unit='d';}
+  return count+' '+{m:'minutes',h:'hours',d:'days'}[unit];
+}
+function rosettaLookbackFromPre(pre){
+  if(!pre)return '';
+  // The renderer stamps the card's own lookback, already normalised and capped. Parsing the
+  // visible header is only a fallback for packs rendered before that attribute existed.
+  const stamped=pre.getAttribute('data-lookback');
+  if(stamped)return rosettaLookbackWindow(stamped);
+  const match=/\/\/\s*LOOKBACK:\s*(\d+\s*[mhdw])/i.exec(pre.textContent||'');
+  return match?rosettaLookbackWindow(match[1]):'';
+}
+// Keep every scope parameter the analyst pasted (_scopeId, _scopeLevel, teamToken, view,
+// _categoryId): those are what point the search at the right account or site. Only the
+// parameters we set ourselves are stripped.
+function rosettaConsoleCheck(value){
+  const text=(value||'').trim();
+  if(!text)return {ok:false,empty:true};
+  let url;
+  try{url=new URL(text);}catch(error){try{url=new URL('https://'+text);}catch(error2){return {ok:false};}}
+  if(url.protocol!=='https:'||!/(^|\.)sentinelone\.net$/i.test(url.hostname))return {ok:false};
+  ['filter','startTime','endTime','gettingStarted'].forEach(function(key){url.searchParams.delete(key);});
+  url.hash='';
+  let kind='other';
+  if(/^\/events\/search\/?$/.test(url.pathname))kind='eventsearch';
+  else if(/^xdr\./i.test(url.hostname)||/^\/(events|query)\/?$/.test(url.pathname))kind='legacy';
+  return {ok:true,href:url.href,kind:kind};
+}
+// What belongs in the console's query box: the runnable query, without the guidance
+// header. That header is 11 lines on a big hash sweep, so sending it pushes the actual
+// query out of view and inflates the URL by about a quarter, which is what tips long
+// IOC sweeps over the length limit. The clipboard still gets the fully annotated text,
+// and the time window survives because it comes from data-lookback, not the comment.
+// ROSETTA_JS is a plain (non-raw) Python string, so any escape JS needs must be doubled
+// in this file. An undoubled newline escape becomes a real line break in the emitted
+// script and breaks the string literal it sits in. That applies to comments too.
+function rosettaExecutableQuery(text){
+  const kept=String(text||'').split('\n').filter(function(line){return !/^\s*\/\//.test(line);});
+  const stripped=kept.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  return stripped||String(text||'').trim();
+}
+// Returns {href, prefilled}. Falls back to the bare console address whenever the query
+// cannot ride along, so the button still opens something useful.
+function rosettaConsoleLink(result,query,lookback){
+  if(!result||!result.ok)return null;
+  const url=new URL(result.href);
+  const text=rosettaExecutableQuery(query);
+  if(result.kind==='eventsearch'){
+    url.searchParams.set('filter',text);
+    const window_=rosettaLookbackWindow(lookback);
+    if(window_){url.searchParams.set('startTime',window_);url.searchParams.set('endTime','NOW');}
+  }else if(result.kind==='legacy'){
+    url.pathname='/query';
+    if(!url.searchParams.has('view'))url.searchParams.set('view','edr');
+    url.searchParams.set('filter',text);
+  }else{
+    return {href:result.href,prefilled:false};
+  }
+  if(url.href.length>8000)return {href:result.href,prefilled:false};
+  return {href:url.href,prefilled:true};
+}
+// Synchronous copy that reports whether it actually worked. The async clipboard API is not
+// used here: these handlers open a tab in the same click, and the new tab takes the user
+// activation the clipboard write needs.
+function rosettaCopySync(value){
+  let copied=false;
+  try{
+    const area=document.createElement('textarea');
+    area.value=value;
+    area.setAttribute('readonly','');
+    area.style.position='fixed';area.style.top='0';area.style.opacity='0';
+    document.body.appendChild(area);
+    area.select();
+    if(area.setSelectionRange)area.setSelectionRange(0,String(value).length);
+    copied=document.execCommand('copy');
+    area.remove();
+  }catch(error){copied=false;}
+  return copied;
+}
+function rosettaFlash(button,message){
+  const original=button.getAttribute('data-rosetta-open-label')||button.textContent;
+  button.setAttribute('data-rosetta-open-label',original);
+  button.textContent=message;
+  button.classList.add('done');
+  setTimeout(function(){button.textContent=original;button.classList.remove('done');},2500);
+}
+function rosettaConsoleInput(){
+  const input=document.getElementById('rosetta-console-url');
+  const status=document.querySelector('.rosetta-console-status');
+  if(!input||!status)return null;
+  const result=rosettaConsoleCheck(input.value);
+  const bad=(!result.ok&&!result.empty);
+  input.setAttribute('aria-invalid',bad?'true':'false');
+  status.className='rosetta-console-status'+(bad?' bad':'');
+  if(result.ok){
+    status.textContent='Kept in this browser only. '+(result.kind==='other'
+      ?'Opens your console without the query: paste the Event Search address to pre-fill it.'
+      :'Opens Event Search with the query and a time window already set.');
+    try{localStorage.setItem('huntpack-s1-console',result.href);}catch(error){}
+  }else{
+    status.textContent=result.empty?'':'Enter your SentinelOne console address, such as https://usea1-yourtenant.sentinelone.net/events/search?view=xdr&_scopeId=...';
+  }
+  return result;
+}
+// Saved consoles. SentinelOne has no fixed set of console hostnames to offer the way
+// Falcon's five clouds can be listed: the host is <tenant>.sentinelone.net, the tenant
+// string is specific to the customer, and a region alone carries neither the tenant nor
+// the _scopeId/_scopeLevel that aim the search. So the picker lists what this browser has
+// been given rather than anything built in, which is also what makes it useful across
+// several tenants or scopes.
+function rosettaConsoleList(){
+  try{
+    const raw=localStorage.getItem('huntpack-s1-consoles');
+    const list=raw?JSON.parse(raw):[];
+    return Array.isArray(list)?list.filter(function(x){return typeof x==='string'&&x;}):[];
+  }catch(error){return [];}
+}
+function rosettaConsoleStore(list){
+  try{localStorage.setItem('huntpack-s1-consoles',JSON.stringify(list.slice(0,12)));}catch(error){}
+}
+function rosettaConsoleLabel(href){
+  try{
+    const url=new URL(href);
+    const scope=url.searchParams.get('_scopeLevel');
+    const legacy=/^xdr\./i.test(url.hostname);
+    return url.hostname+(scope?' · '+scope:(legacy?' · legacy':''));
+  }catch(error){return href;}
+}
+function rosettaConsoleRefresh(){
+  const pick=document.getElementById('rosetta-console-pick');
+  const forget=document.getElementById('rosetta-console-forget');
+  const input=document.getElementById('rosetta-console-url');
+  if(!pick||!input)return;
+  const list=rosettaConsoleList();
+  const current=rosettaConsoleCheck(input.value);
+  pick.innerHTML='';
+  if(!list.length){
+    // Stay visible when empty. Hiding the picker until a second console was saved made
+    // the feature look absent: the reader opens the page, sees no selector, and never
+    // learns there is one.
+    const empty=document.createElement('option');
+    empty.value='';
+    empty.textContent='No consoles saved yet';
+    empty.disabled=true;
+    empty.selected=true;
+    pick.appendChild(empty);
+  }
+  list.forEach(function(href){
+    const option=document.createElement('option');
+    option.value=href;
+    option.textContent=rosettaConsoleLabel(href);
+    if(current.ok&&current.href===href)option.selected=true;
+    pick.appendChild(option);
+  });
+  pick.disabled=!list.length;
+  if(forget)forget.disabled=!list.length;
+}
+function rosettaConsoleSave(){
+  const input=document.getElementById('rosetta-console-url');
+  if(!input)return;
+  const result=rosettaConsoleCheck(input.value);
+  if(!result.ok){rosettaConsoleInput();input.focus();return;}
+  const list=rosettaConsoleList().filter(function(x){return x!==result.href;});
+  list.unshift(result.href);
+  rosettaConsoleStore(list);
+  rosettaConsoleRefresh();
+  const status=document.querySelector('.rosetta-console-status');
+  if(status)status.textContent='Saved to this browser. '+rosettaConsoleList().length+' console(s) on the list.';
+}
+function rosettaConsolePick(){
+  const pick=document.getElementById('rosetta-console-pick');
+  const input=document.getElementById('rosetta-console-url');
+  if(!pick||!input||!pick.value)return;
+  input.value=pick.value;
+  rosettaConsoleInput();
+  rosettaConsoleRefresh();
+}
+function rosettaConsoleForget(){
+  const input=document.getElementById('rosetta-console-url');
+  if(!input)return;
+  const result=rosettaConsoleCheck(input.value);
+  const list=rosettaConsoleList().filter(function(x){return !result.ok||x!==result.href;});
+  rosettaConsoleStore(list);
+  rosettaConsoleRefresh();
+  const status=document.querySelector('.rosetta-console-status');
+  if(status)status.textContent=list.length?'Removed from this browser. '+list.length+' console(s) left.':'Removed. No consoles saved in this browser.';
+}
+function rosettaOpenDefender(button){
+  const shell=button.closest('.rosetta-query-shell');
+  const pane=shell&&Array.from(shell.querySelectorAll('.rosetta-pane')).find(function(item){return !item.hidden;});
+  const pre=pane&&pane.querySelector('pre.siem-code');
+  const select=document.getElementById('rosetta-portal-select');
+  if(!pre||!select)return;
+  // Copy before opening: the new tab takes this click's user activation.
+  const copied=rosettaCopySync(pre.textContent);
+  window.open(select.value+'/v2/advanced-hunting','_blank','noopener');
+  rosettaFlash(button,copied?'Copied, paste it in Advanced hunting':'Copy blocked, use Copy KQL');
+}
+function rosettaOpenS1(button){
+  const shell=button.closest('.rosetta-query-shell');
+  const pane=shell&&Array.from(shell.querySelectorAll('.rosetta-pane')).find(function(item){return !item.hidden;});
+  const pre=pane&&pane.querySelector('pre.siem-code');
+  if(!pre)return;
+  const result=rosettaConsoleInput()||{ok:false,empty:true};
+  const input=document.getElementById('rosetta-console-url');
+  if(!result.ok){if(input){input.scrollIntoView({block:'center'});input.focus();}return;}
+  const value=pre.textContent;
+  const link=rosettaConsoleLink(result,value,rosettaLookbackFromPre(pre));
+  // Copy before opening: the new tab takes this click's user activation, which is why the
+  // previous open-then-copy order reported success on a write that had already failed.
+  const copied=rosettaCopySync(value);
+  if(link)window.open(link.href,'_blank','noopener');
+  rosettaFlash(button,link&&link.prefilled
+    ?(copied?'Opened with query (also copied)':'Opened with query')
+    :(copied?'Copied, paste it in PowerQuery':'Copy blocked, use Copy PowerQuery'));
+}
+function rosettaSetAll(language,remember){
+  document.querySelectorAll('.rosetta-query-shell').forEach(function(shell){
+    const tab=shell.querySelector('.rosetta-tab[data-language="'+language+'"]');
+    if(tab)rosettaSwitch(tab);
+  });
+  rosettaSyncGlobal();
+  if(remember!==false){try{localStorage.setItem('huntpack-query-language',language);}catch(error){}}
+}
+function rosettaCopy(button){
+  const card=button.closest('.query-card');
+  const shell=button.closest('.rosetta-query-shell')||(card&&card.querySelector('.rosetta-query-shell'));
+  const pane=shell&&Array.from(shell.querySelectorAll('.rosetta-pane')).find(function(item){return !item.hidden;});
+  const pre=pane&&pane.querySelector('pre.siem-code, pre.cql');
+  if(!pre)return;
+  const value=pre.textContent;
+  const label=button.getAttribute('data-rosetta-copy-label')||('Copy '+rosettaLanguageLabel(shell));
+  button.setAttribute('data-rosetta-copy-label',label);
+  const done=function(){button.textContent='Copied!';button.classList.add('copied');setTimeout(function(){button.textContent=button.getAttribute('data-rosetta-copy-label')||label;button.classList.remove('copied');},1200);};
+  const fallback=function(){const area=document.createElement('textarea');area.value=value;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();done();};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done).catch(fallback);return;}
+  fallback();
+}
+function rosettaCopyReadiness(button){
+  const block=button.closest('.rosetta-readiness');
+  const pre=block&&block.querySelector('.rosetta-readiness-code');
+  if(!pre)return;
+  const value=pre.textContent;
+  const original=button.textContent;
+  const done=function(){button.textContent='Copied!';setTimeout(function(){button.textContent=original;},1200);};
+  const fallback=function(){const area=document.createElement('textarea');area.value=value;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();done();};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done).catch(fallback);return;}
+  fallback();
+}
+document.addEventListener('click',function(event){
+  const button=event.target.closest&&event.target.closest('.query-card .btn-copy');
+  if(!button)return;
+  const shell=button.closest('.query-card').querySelector('.rosetta-query-shell');
+  if(!shell)return;
+  event.preventDefault();event.stopImmediatePropagation();rosettaCopy(button);
+},true);
+document.addEventListener('keydown',function(event){
+  const tab=event.target.closest&&event.target.closest('.rosetta-tab');
+  if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  const tabs=Array.from(tab.closest('.rosetta-tabs').querySelectorAll('.rosetta-tab'));
+  let index=tabs.indexOf(tab);
+  if(event.key==='ArrowRight')index=(index+1)%tabs.length;
+  if(event.key==='ArrowLeft')index=(index-1+tabs.length)%tabs.length;
+  if(event.key==='Home')index=0;
+  if(event.key==='End')index=tabs.length-1;
+  event.preventDefault();tabs[index].focus();rosettaSwitch(tabs[index]);
+});
+document.querySelectorAll('.rosetta-query-shell').forEach(rosettaUpdateCardActions);
+(function(){
+  let saved=null;
+  try{saved=localStorage.getItem('huntpack-query-language');}catch(error){}
+  if(saved&&saved!=='cql'&&document.querySelector('.rosetta-global-btn[data-language="'+saved+'"]'))rosettaSetAll(saved,false);
+  else rosettaSyncGlobal();
+  const portalSelect=document.getElementById('rosetta-portal-select');
+  if(portalSelect){
+    let savedPortal=null;
+    try{savedPortal=localStorage.getItem('huntpack-defender-portal');}catch(error){}
+    if(savedPortal&&Array.from(portalSelect.options).some(function(option){return option.value===savedPortal;}))portalSelect.value=savedPortal;
+    portalSelect.addEventListener('change',function(){try{localStorage.setItem('huntpack-defender-portal',portalSelect.value);}catch(error){}});
+  }
+  const consoleInput=document.getElementById('rosetta-console-url');
+  if(consoleInput){
+    let savedConsole=null;
+    try{savedConsole=localStorage.getItem('huntpack-s1-console');}catch(error){}
+    // Carry forward the single console saved by earlier versions of this page.
+    if(savedConsole&&rosettaConsoleList().indexOf(savedConsole)<0)rosettaConsoleStore([savedConsole].concat(rosettaConsoleList()));
+    if(!savedConsole)savedConsole=rosettaConsoleList()[0]||null;
+    if(savedConsole){consoleInput.value=savedConsole;rosettaConsoleInput();}
+    consoleInput.addEventListener('input',function(){rosettaConsoleInput();rosettaConsoleRefresh();});
+    rosettaConsoleRefresh();
+  }
+})();
+</script>
+</body>
+</html>
